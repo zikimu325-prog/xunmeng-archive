@@ -1,0 +1,161 @@
+/* ============================================================================
+   CELESTIAL LINEAGE ASTROLABE // 群像星盘谱系仪样式
+   ============================================================================ */
+
+.constellation-stage {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.45s ease;
+}
+
+.constellation-stage--starlight {
+  background: radial-gradient(circle at 50% 45%, #111826 0%, #06080d 100%);
+}
+
+.constellation-stage--parchment {
+  background: radial-gradient(circle at 50% 45%, #34291f 0%, #1c150f 100%);
+}
+
+/* 选中节点星盘日冕缓慢旋转 */
+.constellation-corona {
+  animation: constellationSpin 26s linear infinite;
+}
+
+@keyframes constellationSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 绝密/冲突/镜像聚焦连线星流微动 */
+.constellation-edge-flow {
+  animation: constellationDashFlow 1.4s linear infinite;
+}
+
+@keyframes constellationDashFlow {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 单人聚焦 Ego 模式顶中提示条 */
+.ego-banner-pill {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  background: rgba(16, 20, 30, 0.9);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(214, 178, 94, 0.52);
+  color: #f3ecdd;
+  font-size: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.ego-banner-pill button {
+  padding: 2px 8px;
+  border: 1px solid rgba(214, 178, 94, 0.45);
+  background: rgba(214, 178, 94, 0.14);
+  color: #f3ecdd;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ego-banner-pill button:hover {
+  background: #d6b25e;
+  color: #14100b;
+}
+
+/* 悬停人物速览卡（左下角） */
+.constellation-hover-card {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  z-index: 11;
+  max-width: 345px;
+  padding: 12px 15px;
+  pointer-events: none;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  animation: atlasScrollIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.constellation-hover-card--starlight {
+  background: rgba(14, 19, 30, 0.94);
+  color: #f3ecdd;
+  border: 1px solid rgba(214, 178, 94, 0.45);
+  border-left: 4px solid #2cc4cb;
+}
+
+.constellation-hover-card--parchment {
+  background: rgba(244, 236, 218, 0.96);
+  color: #241810;
+  border: 1px solid #3c2a1b;
+  border-left: 4px solid #a63a28;
+}
+
+.constellation-hover-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  opacity: 0.74;
+}
+
+.constellation-hover-name {
+  font-family: 'Noto Serif SC', var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 800;
+  margin: 3px 0 2px;
+}
+
+.constellation-hover-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.85;
+  margin-bottom: 5px;
+}
+
+.constellation-hover-summary {
+  font-size: 11.6px;
+  line-height: 1.62;
+  opacity: 0.84;
+}
+
+/* 可收起图例抽屉内的双向筛选条 */
+.constellation-legend-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(242, 234, 216, 0.88);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.constellation-legend-chip:hover,
+.constellation-legend-chip.is-active {
+  border-color: rgba(214, 178, 94, 0.45);
+  background: rgba(214, 178, 94, 0.12);
+}

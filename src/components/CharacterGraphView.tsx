@@ -2,10 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Compass,
+  Crosshair,
+  Download,
+  Layers,
   Link2,
   MapPin,
   Maximize2,
+  Moon,
+  Orbit,
   Plus,
+  ScrollText,
   Search,
   Sparkles,
   Trash2,
@@ -29,6 +35,31 @@ import {
 } from '../data/characters';
 import { IS_PUBLIC_SITE } from '../config/siteMode';
 import { useDreamEggs } from './DreamEggsContext';
+import {
+  computeConstellationLayout,
+  computeDegreeMap,
+  computeEgoLayout,
+  computeNeighborhood,
+  computeOrbitalLayout,
+  computeSpaciousForceLayout,
+  GRAPH_CX,
+  GRAPH_CY,
+  GRAPH_HEIGHT,
+  GRAPH_WIDTH,
+  type GraphLayoutMode,
+  type NodePos,
+  type SectorHalo
+} from '../utils/constellationLayout';
+import {
+  renderConstellationPlate,
+  type GraphPlateStyle
+} from '../utils/constellationPlate';
+import {
+  CharacterMedallionNode,
+  ConstellationEdgesLayer,
+  resolvePlateAccent,
+  SectorHalosLayer
+} from './ConstellationNodes';
 
 interface CharacterGraphViewProps {
   dataset: ArchiveDataset;
@@ -39,115 +70,6 @@ interface CharacterGraphViewProps {
   onAddCharacter: (char: Character) => void;
   onAddRelation: (rel: CharacterRelation) => void;
   onDeleteRelation: (relId: string) => void;
-}
-
-type LayoutMode = 'curated' | 'radial' | 'force';
-
-interface Pos {
-  x: number;
-  y: number;
-}
-
-function computeRadialPositions(chars: Character[]): Record<string, Pos> {
-  const cx = 500;
-  const cy = 370;
-  const groups: CharacterGroup[] = [
-    'seekers',
-    'pillars',
-    'wanderers',
-    'visionaries',
-    'scholars',
-    'shadows',
-    'other'
-  ];
-  const result: Record<string, Pos> = {};
-  const ordered: Character[] = [];
-  for (const g of groups) {
-    ordered.push(...chars.filter((c) => c.group === g));
-  }
-  const inner = ordered.slice(0, Math.min(8, ordered.length));
-  const outer = ordered.slice(inner.length);
-
-  inner.forEach((c, idx) => {
-    const angle = (idx / Math.max(1, inner.length)) * Math.PI * 2 - Math.PI / 2;
-    result[c.id] = {
-      x: cx + Math.cos(angle) * 155,
-      y: cy + Math.sin(angle) * 130
-    };
-  });
-  outer.forEach((c, idx) => {
-    const angle = (idx / Math.max(1, outer.length)) * Math.PI * 2 - Math.PI / 2;
-    result[c.id] = {
-      x: cx + Math.cos(angle) * 340,
-      y: cy + Math.sin(angle) * 270
-    };
-  });
-  return result;
-}
-
-function computeForcePositions(
-  chars: Character[],
-  rels: CharacterRelation[]
-): Record<string, Pos> {
-  const pos: Record<string, Pos> = {};
-  chars.forEach((c, i) => {
-    const angle = (i / Math.max(1, chars.length)) * Math.PI * 2;
-    pos[c.id] = {
-      x: c.initialX ?? 500 + Math.cos(angle) * 240,
-      y: c.initialY ?? 370 + Math.sin(angle) * 200
-    };
-  });
-
-  const vel: Record<string, Pos> = {};
-  chars.forEach((c) => {
-    vel[c.id] = { x: 0, y: 0 };
-  });
-
-  for (let step = 0; step < 110; step++) {
-    // 斥力
-    for (let i = 0; i < chars.length; i++) {
-      for (let j = i + 1; j < chars.length; j++) {
-        const a = chars[i].id;
-        const b = chars[j].id;
-        let dx = pos[b].x - pos[a].x;
-        let dy = pos[b].y - pos[a].y;
-        const distSq = Math.max(180, dx * dx + dy * dy);
-        const dist = Math.sqrt(distSq);
-        const force = 6200 / distSq;
-        dx = (dx / dist) * force;
-        dy = (dy / dist) * force;
-        vel[a].x -= dx;
-        vel[a].y -= dy;
-        vel[b].x += dx;
-        vel[b].y += dy;
-      }
-    }
-
-    // 弹簧引力
-    for (const r of rels) {
-      if (!pos[r.source] || !pos[r.target]) continue;
-      const dx = pos[r.target].x - pos[r.source].x;
-      const dy = pos[r.target].y - pos[r.source].y;
-      const dist = Math.max(1, Math.hypot(dx, dy));
-      const ideal = r.strength === 3 ? 135 : 185;
-      const k = 0.032 * (dist - ideal);
-      const fx = (dx / dist) * k;
-      const fy = (dy / dist) * k;
-      vel[r.source].x += fx;
-      vel[r.source].y += fy;
-      vel[r.target].x -= fx;
-      vel[r.target].y -= fy;
-    }
-
-    // 温和向心力 + 阻尼
-    for (const c of chars) {
-      vel[c.id].x = (vel[c.id].x + (500 - pos[c.id].x) * 0.008) * 0.82;
-      vel[c.id].y = (vel[c.id].y + (370 - pos[c.id].y) * 0.008) * 0.82;
-      pos[c.id].x = Math.max(85, Math.min(915, pos[c.id].x + vel[c.id].x));
-      pos[c.id].y = Math.max(70, Math.min(680, pos[c.id].y + vel[c.id].y));
-    }
-  }
-  return pos;
 }
 
 export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
@@ -161,7 +83,10 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   onDeleteRelation
 }) => {
   const { reportCharacterPoke } = useDreamEggs();
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('curated');
+  const [layoutMode, setLayoutMode] = useState<GraphLayoutMode>('constellation');
+  const [plateStyle, setPlateStyle] = useState<GraphPlateStyle>('starlight');
+  const [legendOpen, setLegendOpen] = useState(false);
+
   const [volumeFilter, setVolumeFilter] = useState<CharacterVolume | 'all'>('all');
   const [groupFilter, setGroupFilter] = useState<CharacterGroup | 'all'>('all');
   const [relTypeFilter, setRelTypeFilter] = useState<RelationType | 'all'>('all');
@@ -169,24 +94,56 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [hoveredCharId, setHoveredCharId] = useState<string | null>(null);
   const [selectedRelId, setSelectedRelId] = useState<string | null>(null);
+  const [fontsReady, setFontsReady] = useState(false);
 
-  // 节点位置与视图变换
-  const [positions, setPositions] = useState<Record<string, Pos>>(() => {
-    const map: Record<string, Pos> = {};
-    dataset.characters.forEach((c, idx) => {
-      map[c.id] = {
-        x: c.initialX ?? 220 + (idx % 5) * 140,
-        y: c.initialY ?? 180 + Math.floor(idx / 5) * 140
-      };
-    });
-    return map;
-  });
+  useEffect(() => {
+    let active = true;
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      document.fonts.ready.then(() => {
+        if (active) setFontsReady(true);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
 
+  // 度中心性（用于决定徽章大小与卫星星点数量）
+  const degreeMap = useMemo(
+    () => computeDegreeMap(dataset.characters, dataset.relations),
+    [dataset.characters, dataset.relations]
+  );
+
+  // 初始化采用六大阵营星域防重叠布局
+  const initialConstellation = useMemo(
+    () => computeConstellationLayout(dataset.characters, dataset.relations),
+    [dataset.characters, dataset.relations]
+  );
+
+  const [positions, setPositions] = useState<Record<string, NodePos>>(
+    () => initialConstellation.positions
+  );
+  const [sectors, setSectors] = useState<SectorHalo[]>(() => initialConstellation.sectors);
+
+  // 缩放平移状态
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<Pos>({ x: 0, y: 0 });
+  const [pan, setPan] = useState<NodePos>({ x: 0, y: 0 });
   const dragStateRef = useRef<
-    | { mode: 'node'; id: string; startClientX: number; startClientY: number; origX: number; origY: number }
-    | { mode: 'pan'; startClientX: number; startClientY: number; origPanX: number; origPanY: number }
+    | {
+        mode: 'node';
+        id: string;
+        startClientX: number;
+        startClientY: number;
+        origX: number;
+        origY: number;
+      }
+    | {
+        mode: 'pan';
+        startClientX: number;
+        startClientY: number;
+        origPanX: number;
+        origPanY: number;
+      }
     | null
   >(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -206,41 +163,53 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   const [relLabel, setRelLabel] = useState('');
   const [relDesc, setRelDesc] = useState('');
 
-  // 当有新人物加入时补充默认坐标
+  // 当数据集增减人物或切换模式时自动维护坐标
   useEffect(() => {
     setPositions((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      dataset.characters.forEach((c, idx) => {
-        if (!next[c.id]) {
-          changed = true;
-          next[c.id] = {
-            x: c.initialX ?? 480 + Math.cos(idx) * 180,
-            y: c.initialY ?? 360 + Math.sin(idx) * 140
-          };
+      let missing = false;
+      for (const c of dataset.characters) {
+        if (!prev[c.id]) {
+          missing = true;
+          break;
         }
-      });
-      return changed ? next : prev;
+      }
+      if (!missing) return prev;
+      const fresh = computeConstellationLayout(dataset.characters, dataset.relations);
+      setSectors(fresh.sectors);
+      return { ...fresh.positions, ...prev };
     });
-  }, [dataset.characters]);
+  }, [dataset.characters, dataset.relations]);
 
-  const applyLayout = (mode: LayoutMode) => {
+  // 切换布局模式（含 Ego 单人聚焦星阵）
+  const applyLayout = (mode: GraphLayoutMode, egoTargetId?: string) => {
     setLayoutMode(mode);
-    if (mode === 'curated') {
-      const next: Record<string, Pos> = {};
-      dataset.characters.forEach((c, idx) => {
-        next[c.id] = {
-          x: c.initialX ?? 260 + (idx % 5) * 130,
-          y: c.initialY ?? 180 + Math.floor(idx / 5) * 130
-        };
-      });
-      setPositions(next);
-    } else if (mode === 'radial') {
-      setPositions(computeRadialPositions(dataset.characters));
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    if (mode === 'constellation') {
+      const res = computeConstellationLayout(dataset.characters, dataset.relations);
+      setPositions(res.positions);
+      setSectors(res.sectors);
+    } else if (mode === 'orbital') {
+      setPositions(computeOrbitalLayout(dataset.characters, dataset.relations));
+    } else if (mode === 'ego') {
+      const centerId = egoTargetId ?? selectedCharacterId ?? dataset.characters[0]?.id;
+      if (centerId) {
+        onSelectCharacterId(centerId);
+        setPositions(computeEgoLayout(centerId, dataset.characters, dataset.relations));
+      }
     } else {
-      setPositions(computeForcePositions(dataset.characters, dataset.relations));
+      setPositions(computeSpaciousForceLayout(dataset.characters, dataset.relations));
     }
   };
+
+  // 若在 Ego 模式下切换选中人物，星阵自动围绕新主角重构
+  useEffect(() => {
+    if (layoutMode === 'ego' && selectedCharacterId) {
+      setPositions(computeEgoLayout(selectedCharacterId, dataset.characters, dataset.relations));
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+    }
+  }, [layoutMode, selectedCharacterId, dataset.characters, dataset.relations]);
 
   const visibleCharacters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -269,21 +238,21 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
     });
   }, [dataset.relations, visibleIdSet, relTypeFilter, onlyConfirmed]);
 
-  const focusId = hoveredCharId ?? selectedCharacterId;
+  // Ego 模式下保持锁定当前主角为焦点，悬停其他节点仅预览卡片
+  const focusId =
+    layoutMode === 'ego'
+      ? selectedCharacterId
+      : hoveredCharId ?? selectedCharacterId;
 
-  const connectedIdSet = useMemo(() => {
-    if (!focusId) return null;
-    const set = new Set<string>([focusId]);
-    for (const r of visibleRelations) {
-      if (r.source === focusId) set.add(r.target);
-      if (r.target === focusId) set.add(r.source);
-    }
-    return set;
-  }, [focusId, visibleRelations]);
+  const neighborhood = useMemo(
+    () => computeNeighborhood(focusId, visibleRelations),
+    [focusId, visibleRelations]
+  );
 
   const selectedChar =
     dataset.characters.find((c) => c.id === selectedCharacterId) ?? null;
-
+  const hoveredChar =
+    dataset.characters.find((c) => c.id === hoveredCharId) ?? null;
   const selectedRel =
     dataset.relations.find((r) => r.id === selectedRelId) ?? null;
 
@@ -294,12 +263,71 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
     );
   }, [dataset.relations, selectedChar]);
 
+  // 程序化 2× 高分屏天球星盘 / 羊皮谱系底版
+  const plateUrl = useMemo(
+    () =>
+      renderConstellationPlate(
+        plateStyle,
+        layoutMode,
+        visibleCharacters.length,
+        visibleRelations.length,
+        fontsReady
+      ),
+    [plateStyle, layoutMode, visibleCharacters.length, visibleRelations.length, fontsReady]
+  );
+
+  /** 将视角居中并适度放大到某位人物 */
+  const focusCharacterInViewport = (charId: string) => {
+    onSelectCharacterId(charId);
+    setSelectedRelId(null);
+    if (layoutMode === 'ego') return;
+    const p = positions[charId];
+    if (!p) return;
+    const targetZoom = Math.max(zoom, 1.26);
+    setZoom(targetZoom);
+    setPan({
+      x: (GRAPH_CX - p.x) * targetZoom,
+      y: (GRAPH_CY - p.y) * targetZoom
+    });
+  };
+
+  /** 导出整张完整人物关系星图（含底版 + 所有星盘徽章 + 因果丝线）为高清 PNG */
+  const handleExportGraphPng = () => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+    const clone = svgEl.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(GRAPH_WIDTH));
+    clone.setAttribute('height', String(GRAPH_HEIGHT));
+    const xml = new XMLSerializer().serializeToString(clone);
+    const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const out = document.createElement('canvas');
+      out.width = GRAPH_WIDTH * 1.5;
+      out.height = GRAPH_HEIGHT * 1.5;
+      const ctx = out.getContext('2d');
+      if (ctx) {
+        ctx.scale(1.5, 1.5);
+        ctx.drawImage(img, 0, 0, GRAPH_WIDTH, GRAPH_HEIGHT);
+        const link = document.createElement('a');
+        link.href = out.toDataURL('image/png');
+        link.download = `somniterra-constellation-${layoutMode}-${plateStyle}.png`;
+        link.click();
+      }
+      URL.revokeObjectURL(blobUrl);
+    };
+    img.onerror = () => URL.revokeObjectURL(blobUrl);
+    img.src = blobUrl;
+  };
+
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const drag = dragStateRef.current;
     if (!drag || !svgRef.current) return;
     const rect = svgRef.current.getBoundingClientRect();
-    const scaleX = 1000 / rect.width;
-    const scaleY = 740 / rect.height;
+    const scaleX = GRAPH_WIDTH / rect.width;
+    const scaleY = GRAPH_HEIGHT / rect.height;
 
     if (drag.mode === 'node') {
       const dx = ((e.clientX - drag.startClientX) * scaleX) / zoom;
@@ -307,8 +335,8 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
       setPositions((prev) => ({
         ...prev,
         [drag.id]: {
-          x: Math.max(40, Math.min(960, drag.origX + dx)),
-          y: Math.max(40, Math.min(700, drag.origY + dy))
+          x: Math.max(58, Math.min(GRAPH_WIDTH - 58, drag.origX + dx)),
+          y: Math.max(58, Math.min(GRAPH_HEIGHT - 58, drag.origY + dy))
         }
       }));
     } else if (drag.mode === 'pan') {
@@ -324,8 +352,8 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    setZoom((z) => Math.max(0.55, Math.min(2.2, Number((z + delta).toFixed(2)))));
+    const delta = e.deltaY > 0 ? -0.12 : 0.12;
+    setZoom((z) => Math.max(0.52, Math.min(2.6, Number((z + delta).toFixed(2)))));
   };
 
   const submitNewCharacter = (e: React.FormEvent) => {
@@ -345,8 +373,8 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
       details: newCharSummary.trim() || '待补充人物详细设定与背景故事。',
       tags: ['新增人物'],
       workScope: 'novel',
-      initialX: 500 + (Math.random() - 0.5) * 180,
-      initialY: 360 + (Math.random() - 0.5) * 140
+      initialX: GRAPH_CX + (Math.random() - 0.5) * 240,
+      initialY: GRAPH_CY + (Math.random() - 0.5) * 180
     };
     onAddCharacter(created);
     onSelectCharacterId(id);
@@ -376,15 +404,18 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
     setEditorMode('none');
   };
 
+  const isParchment = plateStyle === 'parchment';
+
   return (
     <div className="full-bleed-page">
       {/* 顶部控制栏 */}
       <div className="workspace-toolbar">
         <div className="toolbar-group">
           <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16, marginRight: 4 }}>
-            人物关系图谱
+            群像星盘谱系仪
           </strong>
-          <div style={{ position: 'relative', width: 185 }}>
+
+          <div style={{ position: 'relative', width: 175 }}>
             <Search
               size={13}
               color="var(--text-muted)"
@@ -392,8 +423,8 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
             />
             <input
               className="input"
-              style={{ padding: '6px 9px 6px 28px', fontSize: 12.5 }}
-              placeholder="定位人物或标签..."
+              style={{ padding: '6px 9px 6px 28px', fontSize: 12 }}
+              placeholder="搜人物 / 代号 / 梦相..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -401,7 +432,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
 
           <select
             className="select"
-            style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}
+            style={{ width: 'auto', padding: '6px 9px', fontSize: 12 }}
             value={volumeFilter}
             onChange={(e) => setVolumeFilter(e.target.value as CharacterVolume | 'all')}
           >
@@ -415,11 +446,11 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
 
           <select
             className="select"
-            style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}
+            style={{ width: 'auto', padding: '6px 9px', fontSize: 12 }}
             value={groupFilter}
             onChange={(e) => setGroupFilter(e.target.value as CharacterGroup | 'all')}
           >
-            <option value="all">全部阵营群像</option>
+            <option value="all">全部星域阵营</option>
             {(Object.keys(CHARACTER_GROUP_META) as CharacterGroup[]).map((g) => (
               <option key={g} value={g}>
                 {CHARACTER_GROUP_META[g].label}
@@ -429,11 +460,11 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
 
           <select
             className="select"
-            style={{ width: 'auto', padding: '6px 10px', fontSize: 12.5 }}
+            style={{ width: 'auto', padding: '6px 9px', fontSize: 12 }}
             value={relTypeFilter}
             onChange={(e) => setRelTypeFilter(e.target.value as RelationType | 'all')}
           >
-            <option value="all">全部关系类型 ({dataset.relations.length})</option>
+            <option value="all">全部关系 ({dataset.relations.length})</option>
             {(Object.keys(RELATION_TYPE_META) as RelationType[]).map((rt) => (
               <option key={rt} value={rt}>
                 {RELATION_TYPE_META[rt].label}
@@ -446,7 +477,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 5,
-              fontSize: 12,
+              fontSize: 11.5,
               color: 'var(--text-secondary)',
               cursor: 'pointer'
             }}
@@ -456,32 +487,43 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
               checked={onlyConfirmed}
               onChange={(e) => setOnlyConfirmed(e.target.checked)}
             />
-            仅原文实锤关系
+            仅原文实锤
           </label>
         </div>
 
         <div className="toolbar-group">
-          <div style={{ display: 'inline-flex', gap: 4 }}>
+          <div style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
             <button
               type="button"
-              className={`btn btn-sm ${layoutMode === 'curated' ? 'btn-phase' : ''}`}
-              onClick={() => applyLayout('curated')}
+              className={`btn btn-sm ${layoutMode === 'constellation' ? 'btn-primary' : ''}`}
+              onClick={() => applyLayout('constellation')}
+              title="按六大阵营划分星域，黄金角防重叠排布"
             >
-              阵营星阵
+              阵营星域
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${layoutMode === 'radial' ? 'btn-phase' : ''}`}
-              onClick={() => applyLayout('radial')}
+              className={`btn btn-sm ${layoutMode === 'orbital' ? 'btn-primary' : ''}`}
+              onClick={() => applyLayout('orbital')}
+              title="按人物因果连接度排布三层同心星轨"
             >
-              同心星盘
+              <Orbit size={12} /> 同心星轨
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${layoutMode === 'force' ? 'btn-phase' : ''}`}
+              className={`btn btn-sm ${layoutMode === 'ego' ? 'btn-primary' : ''}`}
+              onClick={() => applyLayout('ego')}
+              title="以选中人物为核心，清晰展开 1 阶直连与 2 阶间接关系网"
+            >
+              <Crosshair size={12} /> 单人聚焦
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${layoutMode === 'force' ? 'btn-primary' : ''}`}
               onClick={() => applyLayout('force')}
+              title="大画布防碰撞力导向展开"
             >
-              <Sparkles size={13} /> 力导向展开
+              <Sparkles size={12} /> 力导向
             </button>
           </div>
 
@@ -489,61 +531,201 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
             <>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-phase btn-sm"
                 onClick={() => setEditorMode(editorMode === 'add-char' ? 'none' : 'add-char')}
               >
-                <UserPlus size={13} /> 加人物
+                <UserPlus size={12} /> 加人物
               </button>
               <button
                 type="button"
                 className="btn btn-sm"
                 onClick={() => setEditorMode(editorMode === 'add-rel' ? 'none' : 'add-rel')}
               >
-                <Link2 size={13} /> 加连线
+                <Link2 size={12} /> 加连线
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* 主体：SVG 图谱画布 + 右侧详情/编辑抽屉 */}
+      {/* 主体：星盘 SVG 画布 + 右侧人物考据面板 */}
       <div className="workspace-split">
-        <div className="canvas-stage">
-          {/* 左上角图例 */}
-          <div className="canvas-legend">
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-gold)', letterSpacing: '0.1em' }}>
-              群像阵营图例（可拖拽节点）
+        <div
+          className={`canvas-stage constellation-stage ${
+            isParchment ? 'constellation-stage--parchment' : 'constellation-stage--starlight'
+          }`}
+        >
+          {/* 单人聚焦 Ego 模式顶中提示条 */}
+          {layoutMode === 'ego' && selectedChar && (
+            <div className="ego-banner-pill">
+              <Crosshair size={13} color="#d6b25e" />
+              <span>
+                单人聚焦星阵：<strong>{selectedChar.name}</strong>（直连{' '}
+                {Math.max(0, (neighborhood?.hop1.size ?? 1) - 1)} 人 · 二阶{' '}
+                {neighborhood?.hop2.size ?? 0} 人 · 点击任意节点可接力跳转）
+              </span>
+              <button type="button" onClick={() => applyLayout('constellation')}>
+                退出聚焦
+              </button>
             </div>
-            {(Object.keys(CHARACTER_GROUP_META) as CharacterGroup[])
-              .filter((g) => g !== 'other')
-              .map((g) => (
-                <div key={g} className="legend-item">
-                  <span
-                    className="legend-dot"
-                    style={{ background: CHARACTER_GROUP_META[g].color }}
-                  />
-                  <span>{CHARACTER_GROUP_META[g].label}</span>
+          )}
+
+          {/* 右上角紧凑双印版 + 可收起图例与导出面板（不遮挡左上铭牌） */}
+          <div className="atlas-desk-panel">
+            <div className="atlas-desk-bar">
+              <div className="atlas-plate-pill" role="group" aria-label="星盘印版切换">
+                <button
+                  type="button"
+                  className={`atlas-plate-btn ${!isParchment ? 'is-active' : ''}`}
+                  onClick={() => setPlateStyle('starlight')}
+                  title="暗夜星穹天球黄铜星盘"
+                >
+                  <Moon size={12} /> 星穹星盘
+                </button>
+                <button
+                  type="button"
+                  className={`atlas-plate-btn ${isParchment ? 'is-active' : ''}`}
+                  onClick={() => setPlateStyle('parchment')}
+                  title="古典羊皮纸铁胆墨谱系卷"
+                >
+                  <ScrollText size={12} /> 羊皮谱系
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`atlas-desk-icon-btn ${legendOpen ? 'is-active' : ''}`}
+                onClick={() => setLegendOpen((v) => !v)}
+                title="展开/收起群像阵营与关系图例筛选"
+              >
+                <Layers size={12} /> 图例
+              </button>
+
+              <button
+                type="button"
+                className="atlas-desk-icon-btn"
+                onClick={handleExportGraphPng}
+                title="导出整张高清群像关系星图 PNG"
+              >
+                <Download size={12} /> 导出星图
+              </button>
+            </div>
+
+            {legendOpen && (
+              <div className="atlas-layer-popover" style={{ width: 248 }}>
+                <div className="atlas-layer-title">STAR SECTORS // 点击快速筛阵营</div>
+                {(Object.keys(CHARACTER_GROUP_META) as CharacterGroup[])
+                  .filter((g) => g !== 'other')
+                  .map((g) => {
+                    const active = groupFilter === g;
+                    const count = dataset.characters.filter((c) => c.group === g).length;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        className={`constellation-legend-chip ${active ? 'is-active' : ''}`}
+                        onClick={() => setGroupFilter(active ? 'all' : g)}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                          <span
+                            className="legend-dot"
+                            style={{ background: CHARACTER_GROUP_META[g].color }}
+                          />
+                          {CHARACTER_GROUP_META[g].label}
+                        </span>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, opacity: 0.7 }}>
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                <div className="atlas-layer-title" style={{ marginTop: 6 }}>
+                  CAUSAL THREADS // 关系丝线语义
                 </div>
-              ))}
+                {(Object.keys(RELATION_TYPE_META) as RelationType[]).map((rt) => {
+                  const active = relTypeFilter === rt;
+                  return (
+                    <button
+                      key={rt}
+                      type="button"
+                      className={`constellation-legend-chip ${active ? 'is-active' : ''}`}
+                      onClick={() => setRelTypeFilter(active ? 'all' : rt)}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                        <span
+                          style={{
+                            width: 16,
+                            height: 2,
+                            background: RELATION_TYPE_META[rt].color,
+                            borderTop: RELATION_TYPE_META[rt].dashed
+                              ? `2px dashed ${RELATION_TYPE_META[rt].color}`
+                              : undefined
+                          }}
+                        />
+                        {RELATION_TYPE_META[rt].label}
+                      </span>
+                    </button>
+                  );
+                })}
+                <div style={{ fontSize: 10.5, opacity: 0.65, marginTop: 4, lineHeight: 1.55 }}>
+                  ✦ 双环四星标 = 恒相 / 绝顶 / 王权 / 异神
+                  <br />
+                  ✦ 徽章下缘星点 = 因果连接度（双击即入单人聚焦）
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* 缩放控制 HUD */}
+          {/* 左下角悬停人物速览卡 */}
+          {hoveredChar && (
+            <div
+              className={`constellation-hover-card ${
+                isParchment
+                  ? 'constellation-hover-card--parchment'
+                  : 'constellation-hover-card--starlight'
+              }`}
+              style={{
+                borderLeftColor: resolvePlateAccent(
+                  CHARACTER_GROUP_META[hoveredChar.group].color,
+                  plateStyle
+                )
+              }}
+            >
+              <div className="constellation-hover-meta">
+                <span>{hoveredChar.archiveCode ?? hoveredChar.factionName}</span>
+                <span>{degreeMap[hoveredChar.id] ?? 0} 条关联 · 双击单人聚焦</span>
+              </div>
+              <div className="constellation-hover-name">{hoveredChar.name}</div>
+              <div className="constellation-hover-title">{hoveredChar.title}</div>
+              <div className="constellation-hover-summary">{hoveredChar.summary}</div>
+            </div>
+          )}
+
+          {/* 底部缩放与操作 HUD */}
           <div className="canvas-hud">
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(2.6, Number((z + 0.18).toFixed(2))))}
               title="放大"
             >
               <ZoomIn size={15} />
             </button>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, minWidth: 42, textAlign: 'center' }}>
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                minWidth: 44,
+                textAlign: 'center'
+              }}
+            >
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(0.52, Number((z - 0.18).toFixed(2))))}
               title="缩小"
             >
               <ZoomOut size={15} />
@@ -559,18 +741,20 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
             >
               <Maximize2 size={14} />
             </button>
+            <span className="atlas-lod-badge">
+              {visibleCharacters.length} 星 · {visibleRelations.length} 线 · 双击星辰展开单人星阵
+            </span>
           </div>
 
           <svg
             ref={svgRef}
-            viewBox="0 0 1000 740"
-            width="100%"
-            height="100%"
-            style={{ cursor: 'grab', display: 'block' }}
+            viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}
+            className="atlas-svg-viewport"
+            style={{ cursor: 'grab' }}
             onWheel={handleWheel}
             onPointerDown={(e) => {
               if ((e.target as HTMLElement).dataset.role === 'backdrop') {
-                onSelectCharacterId(null);
+                if (layoutMode !== 'ego') onSelectCharacterId(null);
                 setSelectedRelId(null);
                 dragStateRef.current = {
                   mode: 'pan',
@@ -586,24 +770,19 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
             onPointerLeave={handleSvgPointerUp}
           >
             <defs>
-              <pattern id="astroGrid" width="50" height="50" patternUnits="userSpaceOnUse">
-                <path
-                  d="M 50 0 L 0 0 0 50"
-                  fill="none"
-                  stroke="rgba(212,168,83,0.06)"
-                  strokeWidth="1"
-                />
-              </pattern>
               <marker
-                id="arrowHead"
+                id="astroArrowHead"
                 viewBox="0 0 10 10"
-                refX="22"
+                refX="26"
                 refY="5"
-                markerWidth="6"
-                markerHeight="6"
+                markerWidth="5.5"
+                markerHeight="5.5"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="rgba(212,168,83,0.7)" />
+                <path
+                  d="M 0 1.5 L 10 5 L 0 8.5 z"
+                  fill={isParchment ? 'rgba(42,30,21,0.72)' : 'rgba(214,178,94,0.8)'}
+                />
               </marker>
             </defs>
 
@@ -611,120 +790,84 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
               data-role="backdrop"
               x="0"
               y="0"
-              width="1000"
-              height="740"
-              fill="url(#astroGrid)"
+              width={GRAPH_WIDTH}
+              height={GRAPH_HEIGHT}
+              fill="transparent"
             />
 
-            <g transform={`translate(${500 + pan.x}, ${370 + pan.y}) scale(${zoom}) translate(-500, -370)`}>
-              {/* 装饰性星盘圆环 */}
-              <circle
-                cx="500"
-                cy="370"
-                r="145"
-                fill="none"
-                stroke="rgba(212,168,83,0.1)"
-                strokeDasharray="4 6"
+            <g
+              transform={`translate(${GRAPH_CX + pan.x}, ${GRAPH_CY + pan.y}) scale(${zoom}) translate(${-GRAPH_CX}, ${-GRAPH_CY})`}
+            >
+              {/* 2× 高分屏星盘 / 羊皮谱系底版 */}
+              {plateUrl && (
+                <image
+                  href={plateUrl}
+                  x="0"
+                  y="0"
+                  width={GRAPH_WIDTH}
+                  height={GRAPH_HEIGHT}
+                  style={{ pointerEvents: 'none' }}
+                />
+              )}
+
+              {/* 阵营星域光环与古风题签（constellation 模式下显示） */}
+              {layoutMode === 'constellation' && groupFilter === 'all' && !searchQuery.trim() && (
+                <SectorHalosLayer
+                  sectors={sectors}
+                  plateStyle={plateStyle}
+                  dimmed={Boolean(focusId)}
+                />
+              )}
+
+              {/* 弯曲关系丝线层（平行边分离 + 2 阶邻域渐隐 + 胶囊关系签） */}
+              <ConstellationEdgesLayer
+                relations={visibleRelations}
+                positions={positions}
+                plateStyle={plateStyle}
+                layoutMode={layoutMode}
+                focusId={focusId}
+                selectedRelId={selectedRelId}
+                neighborhood={neighborhood}
+                onSelectRelation={(rid) => setSelectedRelId(rid)}
               />
-              <circle
-                cx="500"
-                cy="370"
-                r="315"
-                fill="none"
-                stroke="rgba(76,195,200,0.09)"
-                strokeDasharray="6 8"
-              />
 
-              {/* 人物关系连线 */}
-              {visibleRelations.map((rel) => {
-                const p1 = positions[rel.source];
-                const p2 = positions[rel.target];
-                if (!p1 || !p2) return null;
-                const relMeta = RELATION_TYPE_META[rel.type];
-                const isRelatedToFocus =
-                  !focusId || rel.source === focusId || rel.target === focusId;
-                const isSelected = selectedRelId === rel.id;
-
-                // 微弧贝塞尔曲线避免连线重叠生硬
-                const mx = (p1.x + p2.x) / 2;
-                const my = (p1.y + p2.y) / 2;
-                const dx = p2.x - p1.x;
-                const dy = p2.y - p1.y;
-                const curveOffset = 18;
-                const len = Math.max(1, Math.hypot(dx, dy));
-                const cx = mx - (dy / len) * curveOffset;
-                const cy = my + (dx / len) * curveOffset;
-                const labelX = (mx + cx) / 2;
-                const labelY = (my + cy) / 2;
-
-                return (
-                  <g
-                    key={rel.id}
-                    style={{
-                      opacity: isRelatedToFocus || isSelected ? 1 : 0.16,
-                      transition: 'opacity 0.2s',
-                      cursor: 'pointer'
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedRelId(rel.id);
-                    }}
-                  >
-                    <path
-                      d={`M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`}
-                      fill="none"
-                      stroke={relMeta.color}
-                      strokeWidth={isSelected ? 3.2 : rel.strength === 3 ? 2.2 : 1.5}
-                      strokeDasharray={relMeta.dashed || !rel.confirmed ? '5 4' : undefined}
-                      markerEnd={rel.directed ? 'url(#arrowHead)' : undefined}
-                    />
-                    {(focusId && isRelatedToFocus) || isSelected ? (
-                      <g transform={`translate(${labelX}, ${labelY})`}>
-                        <rect
-                          x={-Math.min(72, rel.label.length * 6 + 10)}
-                          y={-10}
-                          width={Math.min(144, rel.label.length * 12 + 20)}
-                          height={20}
-                          rx={10}
-                          fill="var(--bg-surface)"
-                          stroke={relMeta.color}
-                          strokeWidth="1"
-                        />
-                        <text
-                          textAnchor="middle"
-                          y="4"
-                          fill="var(--text-primary)"
-                          fontSize="10"
-                          fontWeight="500"
-                        >
-                          {rel.label.slice(0, 12)}
-                        </text>
-                      </g>
-                    ) : null}
-                  </g>
-                );
-              })}
-
-              {/* 人物节点 */}
+              {/* 雕纹星盘人物徽章节点 */}
               {visibleCharacters.map((char) => {
                 const p = positions[char.id];
                 if (!p) return null;
-                const gMeta = CHARACTER_GROUP_META[char.group];
                 const isSelected = selectedCharacterId === char.id;
-                const isDimmed = connectedIdSet ? !connectedIdSet.has(char.id) : false;
-                const radius = isSelected ? 24 : char.group === 'seekers' ? 20 : 17;
+                const isHovered = hoveredCharId === char.id;
+                const isEgoCenter = layoutMode === 'ego' && selectedCharacterId === char.id;
+
+                let hopLevel: 0 | 1 | 2 | 3 = 3;
+                if (focusId) {
+                  if (char.id === focusId) hopLevel = 0;
+                  else if (neighborhood?.hop1.has(char.id)) hopLevel = 1;
+                  else if (neighborhood?.hop2.has(char.id)) hopLevel = 2;
+                  else hopLevel = 3;
+                }
 
                 return (
-                  <g
+                  <CharacterMedallionNode
                     key={char.id}
-                    transform={`translate(${p.x}, ${p.y})`}
-                    style={{
-                      opacity: isDimmed ? 0.24 : 1,
-                      cursor: 'pointer',
-                      transition: 'opacity 0.2s'
-                    }}
+                    char={char}
+                    pos={p}
+                    degree={degreeMap[char.id] ?? 0}
+                    plateStyle={plateStyle}
+                    zoom={zoom}
+                    isSelected={isSelected}
+                    isHovered={isHovered}
+                    isEgoCenter={isEgoCenter}
+                    hopLevel={hopLevel}
+                    hasFocus={Boolean(focusId)}
                     onMouseEnter={() => setHoveredCharId(char.id)}
-                    onMouseLeave={() => setHoveredCharId(null)}
+                    onMouseLeave={() =>
+                      setHoveredCharId((prev) => (prev === char.id ? null : prev))
+                    }
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      applyLayout('ego', char.id);
+                    }}
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       onSelectCharacterId(char.id);
@@ -739,55 +882,14 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                         origY: p.y
                       };
                     }}
-                  >
-                    {isSelected && (
-                      <circle
-                        r={radius + 8}
-                        fill="none"
-                        stroke={gMeta.color}
-                        strokeWidth="1.5"
-                        strokeDasharray="4 3"
-                        opacity="0.85"
-                      />
-                    )}
-                    <circle
-                      r={radius}
-                      fill="var(--bg-surface)"
-                      stroke={gMeta.color}
-                      strokeWidth={isSelected ? 3 : 2}
-                    />
-                    <circle
-                      r={radius - 5}
-                      fill={gMeta.color}
-                      opacity={isSelected ? 0.26 : 0.14}
-                    />
-                    <text
-                      textAnchor="middle"
-                      y="4"
-                      fill="var(--text-primary)"
-                      fontSize={char.name.length > 3 ? '9.5' : '11.5'}
-                      fontWeight="700"
-                      style={{ fontFamily: 'var(--font-serif)', pointerEvents: 'none' }}
-                    >
-                      {char.name.slice(0, 4)}
-                    </text>
-                    <text
-                      textAnchor="middle"
-                      y={radius + 14}
-                      fill="var(--text-secondary)"
-                      fontSize="10"
-                      style={{ pointerEvents: 'none' }}
-                    >
-                      {char.name}
-                    </text>
-                  </g>
+                  />
                 );
               })}
             </g>
           </svg>
         </div>
 
-        {/* 右侧检视 / 新增面板 */}
+        {/* 右侧人物考据档案与编辑抽屉 */}
         <aside className="inspector-pane">
           {editorMode === 'add-char' && (
             <form className="form-grid" onSubmit={submitNewCharacter}>
@@ -823,7 +925,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 />
               </label>
               <label className="form-label">
-                群像阵营分组
+                群像星域分组
                 <select
                   className="select"
                   value={newCharGroup}
@@ -864,7 +966,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 />
               </label>
               <button type="submit" className="btn btn-primary">
-                <Plus size={14} /> 加入人物关系图
+                <Plus size={14} /> 加入人物关系星图
               </button>
               <div className="divider" />
             </form>
@@ -962,17 +1064,19 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="chip">{RELATION_TYPE_META[selectedRel.type].label}</span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  style={{ color: '#E06C75' }}
-                  onClick={() => {
-                    onDeleteRelation(selectedRel.id);
-                    setSelectedRelId(null);
-                  }}
-                >
-                  <Trash2 size={13} /> 删除连线
-                </button>
+                {!IS_PUBLIC_SITE && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{ color: '#E06C75' }}
+                    onClick={() => {
+                      onDeleteRelation(selectedRel.id);
+                      setSelectedRelId(null);
+                    }}
+                  >
+                    <Trash2 size={13} /> 删除连线
+                  </button>
+                )}
               </div>
               <div style={{ fontWeight: 700, margin: '8px 0 4px' }}>
                 {dataset.characters.find((c) => c.id === selectedRel.source)?.name} ↔{' '}
@@ -1015,17 +1119,68 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                     {selectedChar.archiveCode}
                   </div>
                 )}
-                <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, margin: '2px 0 2px', fontSize: 24, letterSpacing: '-0.02em' }}>
+                <h2
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 800,
+                    margin: '2px 0 2px',
+                    fontSize: 24,
+                    letterSpacing: '-0.02em'
+                  }}
+                >
                   {selectedChar.name}
                 </h2>
                 {selectedChar.symbolName && (
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--text-muted)' }}>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 11.5,
+                      color: 'var(--text-muted)'
+                    }}
+                  >
                     {selectedChar.symbolName}
                   </div>
                 )}
-                <div style={{ color: 'var(--accent-phase)', fontSize: 12.5, fontWeight: 600, marginTop: 4 }}>
+                <div
+                  style={{
+                    color: 'var(--accent-phase)',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    marginTop: 4
+                  }}
+                >
                   {selectedChar.title}
                 </div>
+              </div>
+
+              {/* 一键展开 TA 的单人聚焦星阵 / 在全景星图定位 */}
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {layoutMode === 'ego' ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => applyLayout('constellation')}
+                  >
+                    返回六大阵营星域全景
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => applyLayout('ego', selectedChar.id)}
+                  >
+                    <Crosshair size={13} /> 展开 TA 的单人关系星阵
+                  </button>
+                )}
+                {layoutMode !== 'ego' && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => focusCharacterInViewport(selectedChar.id)}
+                  >
+                    星图居中定位
+                  </button>
+                )}
               </div>
 
               <div
@@ -1072,7 +1227,14 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 )}
               </div>
 
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.8 }}>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 13,
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.8
+                }}
+              >
                 {selectedChar.details}
               </p>
 
@@ -1102,7 +1264,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
 
               <div>
                 <div className="aside-block-title">
-                  关系脉络（{selectedCharRelations.length}）
+                  关系脉络（{selectedCharRelations.length} · 点击飞跃定位）
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {selectedCharRelations.map((r) => {
@@ -1113,22 +1275,30 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                       <button
                         key={r.id}
                         type="button"
-                        onClick={() => onSelectCharacterId(other.id)}
+                        onClick={() => focusCharacterInViewport(other.id)}
                         style={{
                           textAlign: 'left',
                           padding: '9px 11px',
                           borderRadius: 0,
                           background: 'var(--bg-surface-2)',
                           border: '1px solid var(--border-subtle)',
+                          borderLeft: `3px solid ${RELATION_TYPE_META[r.type].color}`,
                           cursor: 'pointer'
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center'
+                          }}
+                        >
                           <strong style={{ fontSize: 13 }}>{other.name}</strong>
                           <span
                             style={{
                               fontSize: 11,
-                              color: RELATION_TYPE_META[r.type].color
+                              color: RELATION_TYPE_META[r.type].color,
+                              fontWeight: 600
                             }}
                           >
                             {r.label}
@@ -1143,7 +1313,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 </div>
               </div>
 
-              {(selectedChar.relatedLoreIds?.length || selectedChar.relatedMarkerIds?.length) ? (
+              {selectedChar.relatedLoreIds?.length || selectedChar.relatedMarkerIds?.length ? (
                 <div>
                   <div className="aside-block-title">跨档案跳转</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -1157,7 +1327,8 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                           className="btn btn-sm"
                           onClick={() => onSelectEntity({ kind: 'lore', id: lid })}
                         >
-                          <BookOpen size={12} color="var(--accent-phase)" /> {lore.title.slice(0, 10)}
+                          <BookOpen size={12} color="var(--accent-phase)" />{' '}
+                          {lore.title.slice(0, 10)}
                         </button>
                       );
                     })}
@@ -1188,13 +1359,13 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
             <div style={{ padding: '24px 8px', color: 'var(--text-muted)', lineHeight: 1.8 }}>
               <Compass size={26} color="var(--accent-gold)" style={{ marginBottom: 8 }} />
               <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
-                点击画布中的任意人物节点
+                点选或双击星盘中的任意人物
               </div>
               <p style={{ margin: 0, fontSize: 12.5 }}>
-                • 悬停或选中节点，自动聚焦其直接关联的关系网；<br />
-                • 直接按住任意人物头像即可自由拖动位置；<br />
-                • 支持切换「阵营星阵 / 同心星盘 / 力导向」三种排布；<br />
-                • 点击右上角「加人物 / 加连线」可实时扩充你的群像关系图。
+                • <strong>单击节点</strong>：点亮 1 阶直连与 2 阶间接关系网，右侧检视完整档案；
+                <br />• <strong>双击任意人物</strong>：瞬间进入「单人聚焦星阵（Ego）」，展开其全部因果丝线与关系签；
+                <br />• <strong>右上角双印版</strong>：在「星穹星盘」与「羊皮谱系」之间一键切换，支持整图高清导出；
+                <br />• 直接拖曳任意星印徽章可自由微调位置。
               </p>
             </div>
           )}
