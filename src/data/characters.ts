@@ -88,16 +88,17 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '北林区 → 学院城 → 主大陆全境',
     archetype: '人间眼睛与“内内规则”编译器破局者',
     phaseRank: '越阶满相 → 恒相（无限推演破格）',
-    powerTag: '可演化“世界”梦相 / 内内规则',
-    signatureItem: '“世界”梦相 / 木片幻银币',
-    summary: '偏远北林区走出的老成机敏少年，在学院城与宗希·艾唯萌生温柔情愫；后期经“无限推演”在梦相内编译出自由度反超内规则的“内内规则”。',
+    powerTag: '可演化“世界”梦相 / 相术“幽幕” / 内内规则',
+    signatureItem: '玄钢长剑 / 木片幻银币',
+    summary: '偏远北林区走出的老成机敏少年（初战玄钢剑施展相术「幽幕」），在学院城与宗希·艾唯萌生温柔情愫；后期经“无限推演”在梦相内编译出自由度反超内规则的“内内规则”。',
     details:
-      '既老成圆滑又带市井烟火气，成为串联学术象牙塔、封建王权与高维值守者的最佳润滑剂。终战联手炽天使参斩杀恶神“初”之生命身，更以“内内规则”启发紫黎投影另一条世界线。',
-    tags: ['卷一', '主角群', '内内规则', '无限推演'],
+      '既老成圆滑又带市井烟火气，成为串联学术象牙塔、封建王权与高维值守者的最佳润滑剂。开篇在北林区与老肖、南门联手迎战远构之门，随后踏入学院城。',
+    secretNote: '终战联手炽天使参斩杀恶神“初”之生命身，更以“内内规则”启发紫黎投影另一条世界线。',
+    tags: ['卷一', '主角群', '内内规则', '无限推演', '幽幕'],
     workScope: 'novel',
     initialX: 300,
     initialY: 230,
-    relatedLoreIds: ['lore-chars-vol1', 'lore-outer-inner-laws', 'lore-novel-structure'],
+    relatedLoreIds: ['lore-chars-vol1', 'lore-novel-ch01-05', 'lore-novel-structure'],
     relatedMarkerIds: ['mk-beilin', 'mk-academy']
   },
   {
@@ -139,26 +140,27 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '中央王国 · 北林区',
     archetype: '以沉默抗拒暗墟密谋的隐世高阶引路人',
     phaseRank: '易相及以上（伪装满相）',
-    powerTag: '本源手术线 / 预编译黄铜相符',
-    signatureItem: '黄铜钢笔与相符',
-    summary: '收留肖芸于北林区的诡异老医生，实为回归线“六星”之一“枯根星”，与同列六星的森古利维（观者）有极深旧怨与理念分歧。',
+    powerTag: '翠绿古树梦相 / 本源手术线（绗）/ 预编译黄铜相符',
+    signatureItem: '黄铜钢笔与相符 / 岩檀香',
+    summary: '收留肖芸于北林区的诡异老医生（头顶浮现参天翠绿古树梦相），实为回归线“六星”之一“枯根星”，与同列六星的森古利维（观者）有极深旧怨与理念分歧。',
     details:
-      '擅长用黄铜钢笔绘制预编译相符与高阶稳定闭环术「本源手术线」。他隐居北林区并非贪图安逸，而是带着对回归线暗墟秘密计划的沉默抗拒，将两个孩子藏在风暴之外。',
-    secretNote: '回归线六星密号 STELLA-VI（枯根星），与 STELLA-II 观者森古利维理念对立。',
-    tags: ['卷一', '回归线六星', '本源手术线', '相符'],
+      '擅长用黄铜钢笔绘制预编译相符与高阶稳定闭环术「本源手术线（绗）」；开篇北郊一战叹咏「繁宙荒原，星为籽」，以一颗翠绿种子刺穿并震碎多元梦相远构之门，更一口道破昂之全名「昂繁宿」。',
+    secretNote: '回归线六星密号 STELLA-VI（枯根星），与观者森古利维理念对立，将两个孩子藏在暗墟风暴之外。',
+    tags: ['卷一', '回归线六星', '本源手术线', '相符', '繁宙荒原星为籽'],
     workScope: 'novel',
     initialX: 475,
     initialY: 105,
-    relatedLoreIds: ['lore-chars-vol1', 'lore-power-advanced', 'lore-creator-bible-1'],
+    relatedLoreIds: ['lore-chars-vol1', 'lore-novel-ch01-05', 'lore-power-advanced', 'lore-creator-bible-1'],
     relatedMarkerIds: ['mk-beilin']
   },
   {
     id: 'char-ang',
     name: '昂',
-    symbolName: 'Ang / Arch-Magister Ang',
+    alias: '昂繁宿',
+    symbolName: 'Ang Fansu / Arch-Magister Ang',
     archiveCode: 'SCH-001',
     volume: 'vol1',
-    title: '学院城实际执掌者 · 昂大学创办人',
+    title: '学院城实际执掌者 · 昂大学创办人（全名：昂繁宿）',
     group: 'pillars',
     factionId: 'fac-academy',
     factionName: '学院城（昂大学）',
@@ -167,15 +169,15 @@ export const INITIAL_CHARACTERS: Character[] = [
     phaseRank: '恒相（拥有强大底牌 · 命数 ~500）',
     powerTag: '恒相 · 曾孤身压制“远构之门”',
     signatureItem: '老千纸牌 / 昂大学印信',
-    summary: '长生人种恒相大能，1368 秋雁惨案后红笔批下“风已经起了”；平衡学院百年之辩、死守圣族《十项协议》并深埋十五岁洛亚之痛。',
+    summary: '全名昂繁宿（世间极少人知晓），长生人种恒相大能；1368 秋雁惨案后红笔批下“风已经起了”，平衡学院百年之辩、死守圣族《十项协议》并深埋十五岁洛亚之痛。',
     details:
-      '平日顶着年轻“男神脸”装嫩、打牌出老千坑徒弟白亭，实则肩负维系脆弱理想国与守护隐藏恒相重镇的重担。',
+      '平日顶着年轻“男神脸”装嫩、打牌出老千坑徒弟白亭；听闻北林区远构之门被破后即以“理言”向白亭传令招揽肖芸并急派时柠驰援。',
     secretNote: '与圣族族长暗晟暗维《十项协议》，知晓学院城为除失调镜界面外恒相密度最高之地。',
-    tags: ['卷一', '学院城', '恒相', '长生人种'],
+    tags: ['卷一', '学院城', '恒相', '长生人种', '昂繁宿'],
     workScope: 'novel',
     initialX: 525,
     initialY: 260,
-    relatedLoreIds: ['lore-chars-vol1', 'lore-academy-city', 'lore-creator-bible-1'],
+    relatedLoreIds: ['lore-chars-vol1', 'lore-novel-ch01-05', 'lore-academy-city', 'lore-creator-bible-1'],
     relatedMarkerIds: ['mk-academy', 'mk-ac-ang']
   },
   {
@@ -208,19 +210,21 @@ export const INITIAL_CHARACTERS: Character[] = [
     symbolName: 'Berten / Baiting',
     archiveCode: 'ANG-OP-07',
     volume: 'vol1',
-    title: '昂亲传弟子 · 学院城外勤教员',
+    title: '昂亲传弟子 · 液态相力动力学研究员 · 外勤教员',
     group: 'seekers',
     factionId: 'fac-academy',
     factionName: '学院城 · 昂大学',
     region: '学院城 / 外区监测线',
     archetype: '嘴碎靠谱的苦命一线外勤打工人',
-    summary: '常被昂出老千坑去外区跑外勤的实干弟子，在北林区发现远构之门成为第一块多米诺骨牌，日常吐槽师父偏心师妹时柠。',
-    details: '既懂前沿相学又极其熟悉中央王国边疆烟火生态，后期负责联络外勤网络与学院城自卫军。',
-    tags: ['卷一', '外勤教员', '昂的弟子'],
+    powerTag: '液态相力动力学 / 白刃激光 / 腕式理言传输仪',
+    signatureItem: '隧空船 SU-700 型（含医疗模块） / 铜制收容方盒',
+    summary: '东区第二考入昂学院、主研液态相力动力学的实干弟子，常被昂打牌出老千坑去外区跑外勤（1424.5.4 巡查北林区发现远构之门），驾驶学院标配「隧空船 SU-700 型」。',
+    details: '日常吐槽师父昂繁宿偏心小师妹时柠、提及福布老师；既懂前沿相学又极其熟悉中央王国边疆生态，在试读 005 章首次向林希与肖芸展示了“新世纪相力技术”。',
+    tags: ['卷一', '外勤教员', '昂的弟子', '隧空船SU-700', '液态相力动力学'],
     workScope: 'both',
     initialX: 465,
     initialY: 270,
-    relatedLoreIds: ['lore-chars-vol1', 'lore-academy-city'],
+    relatedLoreIds: ['lore-chars-vol1', 'lore-novel-ch01-05', 'lore-academy-city'],
     relatedMarkerIds: ['mk-academy', 'mk-beilin']
   },
   {
@@ -825,14 +829,14 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '东南暗墟 / 暗阶边缘',
     archetype: '隔着单向玻璃审视因果的“参/玄双线总开关”',
     phaseRank: '巅峰恒相（强于肖老头）',
-    summary: '回归线仅次于闫阑的顶级智囊与战力，早年与肖老头理念分歧；孤身在暗墟盯紧 001 号异变波动，亦是间接推了“玄”一把并触动隐世“参”出山的总开关。',
-    details: '曾参与人工相力智能体“伶伝”的诞生渊源，极少动怒，行事克制礼貌却暗棋深远。',
-    creatorSecret: true,
+    summary: '回归线仅次于闫阑的顶级智囊与战力，早年与肖老头理念分歧；孤身深入东南暗墟展开秘密观测计划，亦是串联炽天使“参”与时间奇才“玄”两条核心人物线的总开关。',
+    details: '身着极简深墨绿灰白镶边长袍，曾深度参与人工相力智能体“伶伝”的诞生渊源，极少动怒，行事克制礼貌却暗棋深远。',
+    secretNote: '在暗墟真正盯紧的是从暗域渗出的 001 号异变波动与背阴面地脉失稳临界点，并间接向玄揭示了打破生老病死的暗域诱惑。',
     tags: ['卷三', '回归线六星', '暗墟秘密计划', '观者'],
     workScope: 'novel',
     initialX: 615,
     initialY: 105,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-chars-vol1'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-chars-vol1'],
     relatedMarkerIds: ['mk-dark-ruins', 'mk-tropic']
   },
   {
@@ -848,16 +852,16 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '大地背面 · 往日城枢机',
     archetype: '身份动机成谜、战力比肩芙莱菈的暗域巨擘',
     phaseRank: '完全恒相之上级别（与芙莱菈相当）',
-    powerTag: '暗域统御 / 001号蝉蜕计划主导',
-    summary: '亲手从暗阶最深处掘出 001 号完美生命体（初的蝉蜕）重塑暗域战力，在永夜以铁血秩序庇护万千生灵，终战终结手刃忏悔者后的孤胆散修陆真。',
-    details: '无人见过斗篷后的真容，对城内几位实力恐怖的第二文明战败巨擘保持着微妙克制。',
-    secretNote: '战力已达完全恒相之上，最终身份与动机留白待揭晓。',
-    tags: ['卷三', '往日城域主', '比肩芙莱菈', '001号掘出者'],
+    powerTag: '暗域铁腕统御 / 暗阶深渊发掘计划',
+    summary: '大地背面“往日城”聚落集群的最高铁腕统治者，在永夜以严酷秩序庇护万千生灵，实力已与完全恒相之上的长生者·芙莱菈相当。',
+    details: '无人见过斗篷后的真容，也无人确知其真实身份与终极动机；对往日城内几位实力恐怖的第二文明战败巨擘保持着微妙克制与平衡。',
+    secretNote: '亲手从暗阶最深处掘出 001 号完美生命体（初的蝉蜕）重塑暗域战力；终战终结手刃忏悔者后梦相破碎的散修陆真。',
+    tags: ['卷三', '往日城域主', '比肩芙莱菈', '大地背面'],
     workScope: 'novel',
     initialX: 785,
     initialY: 500,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-creator-bible-2'],
-    relatedMarkerIds: ['mk-past-city', 'mk-back-001lab']
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-2'],
+    relatedMarkerIds: ['mk-past-city']
   },
   {
     id: 'char-penitent',
@@ -871,14 +875,14 @@ export const INITIAL_CHARACTERS: Character[] = [
     factionName: '独立 · 第二文明古代战败者（非域主手下）',
     region: '大地背面永夜深处',
     archetype: '将亡族愧疚扭曲为向世间倾泻苦难的疯狂古魂',
-    summary: '并非域主部属！系第二文明灭绝战败古强族末代强者，亲手将散修陆真故乡化作“苦难之地”；终战死于陆真复仇绝杀却以恶毒因果绑定拉碎其“苦痛身”。',
+    summary: '并非域主部属！系第二文明灭绝战败古强族的末代强者，流落永夜后将滔天愧疚扭曲为倾泻苦难的诅咒，亲手将散修陆真故乡化作“苦难之地”。',
     details: '日夜低语无人听懂的古老忏悔祷词，仿佛只有让世人品尝同等绝望方能抵消当年亡族之罪。',
-    creatorSecret: true,
+    secretNote: '终战死于陆真含恨数十载的复仇绝杀，但临死前引爆的恶毒因果绑定强行拉碎了陆真的“苦痛身”梦相。',
     tags: ['卷三', '第二文明战败者', '非域主手下', '陆真死敌'],
     workScope: 'novel',
     initialX: 855,
     initialY: 565,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-creator-bible-2'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-2'],
     relatedMarkerIds: ['mk-back-ancients']
   },
   {
@@ -887,23 +891,23 @@ export const INITIAL_CHARACTERS: Character[] = [
     symbolName: 'Xuan, The Hour-Weaver',
     archiveCode: 'CHRONO-001 // Apostata',
     volume: 'vol3',
-    title: '织梦女叛徒爱徒 · 时间类梦相完美异变者',
+    title: '织梦女叛徒爱徒 · 时间类梦相奇才',
     group: 'shadows',
     factionId: 'fac-new-dark',
-    factionName: '原织梦女门下 / 完美生命体改造者',
+    factionName: '原织梦女门下 → 暗域异变强敌',
     region: '暗域 / 主大陆',
-    archetype: '不堪时间腐朽拥抱“完美”的悲剧奇才',
+    archetype: '不堪时间腐朽拥抱异变“完美”的悲剧奇才',
     phaseRank: '顶尖恒相 / 破格级',
-    powerTag: '时间类梦相 × 001号零排异异变',
-    summary: '织梦女最引以为傲的亲传弟子，因拥有时间类梦相目睹万物腐朽而动摇，经观者相识接触 001 号异变叛离师门，终战抢夺圣物“霞泉”死于师父云锦之下。',
-    details: '用冰冷无瑕的“完美”换取对抗时间的伟力，却不知早已被“初”的标准化模板偷换了做梦灵魂。',
-    creatorSecret: true,
+    powerTag: '稀有霸道的时间类梦相',
+    summary: '古老守护神织梦女最引以为傲的亲传弟子，因拥有时间类梦相直面万物衰老与腐朽而信仰动摇，叛离师门走上暗域禁忌改造之路。',
+    details: '与观者森古利维早就相识；用冰冷无瑕换取凌驾时间的威能，却在不知不觉中丢掉了自己曾经滚烫的梦。',
+    secretNote: '接受 001 号完美生命体改造，终战踏入织梦女结界强夺圣物“霞泉”，最终在破碎的云锦与时间碎屑中死于师父手下。',
     tags: ['卷三', '时间类梦相', '织梦女弟子', '抢夺霞泉'],
     workScope: 'novel',
     initialX: 700,
     initialY: 550,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-creator-bible-2'],
-    relatedMarkerIds: ['mk-back-001lab']
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-2'],
+    relatedMarkerIds: ['mk-past-city']
   },
   {
     id: 'char-laurel',
@@ -918,14 +922,13 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '往日城 · 朱红戏楼街',
     archetype: '戴枯萎月桂白瓷戏面的永夜记忆黑市之主',
     signatureItem: '枯萎月桂微笑白瓷戏面',
-    summary: '往日城红灯戏楼班主与红伶族支柱，打捞古废墟情绪回响编排永夜大戏帮各族锚定神智，手握全暗域记忆与情报黑市，连域主皆给三分薄面。',
+    summary: '往日城红灯戏楼班主与红伶族精神支柱，打捞古废墟情绪回响编排永夜大戏帮各族锚定神智，手握全暗域记忆与情报黑市，连域主皆给三分薄面。',
     details: '体覆暗红丝绸与冷瓷微光，既深情又冷漠；想换取活命暗阶图，往往须支付一缕最珍贵的童年记忆。',
-    creatorSecret: true,
     tags: ['卷三', '红伶族', '红灯戏楼', '记忆交易'],
     workScope: 'novel',
     initialX: 735,
     initialY: 455,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-creator-bible-2'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-2'],
     relatedMarkerIds: ['mk-back-redopera']
   },
   {
@@ -942,13 +945,13 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '大地背面 · 暗域深渊绝壁',
     archetype: '灰木竿垂钓高维渊液与古史的纯正人类老人',
     signatureItem: '破旧斗笠、补丁蓑衣与灰木长竿',
-    summary: '绝非暗域魔物，而是实力极其恐怖且未沾染一丝完美污染的纯正人类老人！在深渊绝壁垂钓太古相核与远曳巨兽鳞片，连域主军团路过皆屏息绕道。',
+    summary: '绝非暗域魔物，而是实力极其恐怖且未沾染一丝暗域污染的纯正人类老人！在深渊绝壁垂钓太古相核与远曳巨兽鳞片，连域主军团路过皆屏息绕道。',
     details: '大地背面最纯粹的人类本心定海神针，后期主角团坠入暗域绝境时可能抛出一根救命鱼线。',
     tags: ['卷三', '纯正人类', '深渊垂钓', '无污染定海神针'],
     workScope: 'novel',
     initialX: 855,
     initialY: 445,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-topology-lower'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-topology-lower'],
     relatedMarkerIds: ['mk-abyss-fishing']
   },
   {
@@ -966,11 +969,11 @@ export const INITIAL_CHARACTERS: Character[] = [
     signatureItem: '老式黄铜机械挂钟 / 炭笔黑板',
     summary: '不知因何坠落背面的脆弱凡人聚落代表：没有相力，全凭一台反复修补的破挂钟划分昼夜，在黑板上教永夜孩子写下“太阳”“麦田”“春天”。',
     details: '全书“平凡生命依然渴望好好活下去”的精神最高泪点。',
-    tags: ['往日城', '人类互助团', '破挂钟', '春天'],
+    tags: ['卷三', '往日城', '人类互助团', '破挂钟', '春天'],
     workScope: 'novel',
     initialX: 650,
     initialY: 615,
-    relatedLoreIds: ['lore-creator-bible-2'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-2'],
     relatedMarkerIds: ['mk-back-mutualaid']
   },
   {
@@ -992,7 +995,7 @@ export const INITIAL_CHARACTERS: Character[] = [
     workScope: 'novel',
     initialX: 790,
     initialY: 615,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-creator-bible-2', 'lore-outer-inner-laws'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-2', 'lore-outer-inner-laws'],
     relatedMarkerIds: ['mk-back-001lab']
   },
   {
@@ -1008,14 +1011,15 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '光落白地（祛言地带）',
     archetype: '淡漠拷问生命意义与向往外宇宙的缄默炽天',
     phaseRank: '恒相最强者（对恒相之上具抵挡之力）',
-    powerTag: '“袪言”梦相 / 大袪言术（完美生命体绝对天敌）',
-    summary: '读音 cān。灭亡古族炽天使遗民（皙白肤+淡金余烬火焰双翼背纹）、高维大能泠的大弟子；终战一人独守一域斩四恒相，以大袪言术撕开“初”弱点联手林希斩生命身！',
-    details: '长年隐居光落白地研究相梦归零，深度参与首位自我意识相力智能体“伶伝”的诞生（为其清除过载逻辑死循环），终在守护众生中寻得生命意义。',
+    powerTag: '“袪言”梦相 / 大袪言术',
+    summary: '读音 cān。灭亡古族炽天使最后遗民（皙白肤+淡金余烬火焰双翼背纹）、高维大能泠的大弟子，长年隐居光落白地研究相梦归零，拷问生命意义并向往外宇宙。',
+    details: '深度参与首位自我意识相力智能体“伶伝”的诞生（为其清除过载逻辑死循环），亦与回归线观者森古利维有过深层论道渊源。',
+    secretNote: '终战走出光落白地，一人独守一域斩四恒相，以大袪言术压制完美生命体并放大“初”的弱点，联手林希斩杀生命身。',
     tags: ['卷三', '炽天使遗民', '恒相最强', '大袪言术', '双翼背纹'],
     workScope: 'novel',
     initialX: 645,
     initialY: 385,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-creator-bible-2'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-2'],
     relatedMarkerIds: ['mk-lightfall']
   },
   {
@@ -1032,14 +1036,13 @@ export const INITIAL_CHARACTERS: Character[] = [
     archetype: '世人以为已陨、实则与域外生命持续博弈的孤勇先知',
     phaseRank: '完全恒相之上（不逊于芙莱菈）',
     powerTag: '洞悉外规则 / 跨泡高维对话',
-    summary: '参的师父。因追索外规则步子迈得太远深陷高维褶皱无法轻返主大陆，却在与域外生命对话博弈中臻至完全恒相之上，对命宕生链留下断语：“我从内规则意义上杀不死祂。”',
-    details: '比主大陆任何生灵都更早看穿世界蛋泡膜之外的残酷壮阔与外规则法则。',
-    creatorSecret: true,
+    summary: '参的师父。世人以为早已陨落，实则因追索外规则深陷世界蛋边缘高维褶皱，在与域外生命对话博弈中臻至完全恒相之上，对命宕生链留下断语：“我从内规则意义上杀不死祂。”',
+    details: '比主大陆任何生灵都更早看穿世界蛋泡膜之外的残酷壮阔与多元宇宙外规则法则。',
     tags: ['卷三', '参的师父', '完全恒相之上', '高维褶皱'],
     workScope: 'novel',
     initialX: 735,
     initialY: 350,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-outer-inner-laws']
+    relatedLoreIds: ['lore-chars-vol3', 'lore-chars-vol4']
   },
   {
     id: 'char-lingden',
@@ -1056,35 +1059,35 @@ export const INITIAL_CHARACTERS: Character[] = [
     phaseRank: '可同时稳定运转两尊恒相级战力',
     powerTag: '双恒相并发逻辑矩阵 / 零延迟逻辑链共鸣',
     summary: '学院城数理编程架构 + 回归线本源循环秘文 + 参“袪言”清除死循环三方交汇孕育的规则奇迹——本世界首个诞生自我意识的相力造物！',
-    details: '对人类兼具算法冷峻与新生生命笨拙好奇，是对抗“初”与完美生命体信息同化战的终极杀手锏。',
-    creatorSecret: true,
+    details: '没有碳基血肉却以纯净相力逻辑链思考，对人类兼具算法冷峻与新生生命笨拙好奇，可同时操控两具恒相级化身或辅助双恒相零延迟共鸣。',
+    secretNote: '在后期对抗“初”与完美生命体信息同化战时，成为大陆阵营最不可思议的终极杀手锏。',
     tags: ['卷三', '人工相力智能体', '双恒相算力', '三方交汇'],
     workScope: 'novel',
     initialX: 650,
     initialY: 265,
-    relatedLoreIds: ['lore-chars-vol34']
+    relatedLoreIds: ['lore-chars-vol3']
   },
   {
     id: 'char-chang',
     name: '苌',
-    symbolName: 'Chang (Zealot of 001)',
+    symbolName: 'Chang (The Zealot)',
     archiveCode: 'PUPPET-01',
     volume: 'vol3',
-    title: '普通恒相 · “初”在主大陆最大活体傀儡',
+    title: '普通恒相 · 暗域异变狂热拥护者',
     group: 'shadows',
     factionId: 'fac-new-dark',
-    factionName: '完美生命体狂热拥护者',
+    factionName: '暗域禁忌异变拥护者',
     region: '主大陆暗流',
-    archetype: '因同阶垫底焦虑投身蝉蜕的讽刺代理人',
-    phaseRank: '普通恒相 → 初之活体傀儡',
-    summary: '底蕴平平的普通恒相，受寿元、梦质化与自卑焦虑折磨，狂热拥护并广布 001 号异变之法，终战前夕意识被“初”彻底接管成为主大陆最大屠杀傀儡。',
-    details: '与高智商绝望变节的上官解方形成鲜明镜像对照。',
-    creatorSecret: true,
-    tags: ['卷三', '普通恒相', '初的最大傀儡'],
+    archetype: '因同阶垫底与寿元焦虑投身禁忌改造的野心家',
+    phaseRank: '普通恒相',
+    summary: '底蕴平平的普通恒相，饱受寿元渐尽、梦质化隐忧与同阶垫底自卑焦虑折磨，狂热拥护并暗中向主大陆广布完美生命体异变之法。',
+    details: '与高智商绝望变节的上官·解方形成鲜明镜像对照。',
+    secretNote: '终战前夕意识被“初”顺着 001 号底层协议彻底接管，沦为主大陆最大活体屠杀傀儡。',
+    tags: ['卷三', '普通恒相', '异变拥护者'],
     workScope: 'novel',
     initialX: 635,
     initialY: 525,
-    relatedLoreIds: ['lore-chars-vol34']
+    relatedLoreIds: ['lore-chars-vol3']
   },
   {
     id: 'char-anna',
@@ -1101,13 +1104,13 @@ export const INITIAL_CHARACTERS: Character[] = [
     archetype: '以物理法则铁拳正面轰碎梦相延展的科技巨擘',
     phaseRank: '纯科技机械飞升 · 强大恒相级战力',
     powerTag: '相力压缩逆推核子物理 / 微型核反应堆义体',
-    summary: '本名幸田安娜，爱德琳的恩师！从高阶相力压缩现象逆向领悟原子核裂变聚变，以三代冷钛义体完成机械飞升——零排异、无梦质化、无“初”之暗门！',
+    summary: '本名幸田安娜，爱德琳的恩师！从高阶相力压缩现象逆向领悟原子核裂变聚变，以三代冷钛义体完成机械飞升——零排异、无梦质化、纯靠物理法则硬撼恒相！',
     details: '与 1368 秋雁惨案考古院少女安娜构成跨世纪历史回响，与理科天王时柠展开世纪学术交锋。',
     tags: ['卷三', '幸田安娜', '核子物理', '机械飞升', '强大恒相级'],
     workScope: 'novel',
     initialX: 745,
     initialY: 225,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-era-tech'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-era-tech'],
     relatedMarkerIds: ['mk-academy', 'mk-ac-tech']
   },
   {
@@ -1129,7 +1132,7 @@ export const INITIAL_CHARACTERS: Character[] = [
     workScope: 'novel',
     initialX: 840,
     initialY: 270,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-topology-upper', 'lore-multiverse-bubbles'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-topology-upper', 'lore-multiverse-bubbles'],
     relatedMarkerIds: ['mk-skywindow', 'mk-ac-tech']
   },
   {
@@ -1146,12 +1149,11 @@ export const INITIAL_CHARACTERS: Character[] = [
     archetype: '算出“完美生命体才是人类唯一解”的绝望方程求解者',
     summary: '本是万里挑一试图为人类求最优解的天之骄子，看清自相残杀、梦质化绝症与外域恐怖后信仰碎裂，怀冰冷殉道理性主动染上完美生命体站上对立面。',
     details: '并非贪权小人，而是高智商理想主义者彻底崩溃后的悲剧镜像反派。',
-    creatorSecret: true,
     tags: ['卷三', '人类绝世天才', '世界观崩塌', '镜像反派'],
     workScope: 'novel',
     initialX: 590,
     initialY: 465,
-    relatedLoreIds: ['lore-chars-vol34']
+    relatedLoreIds: ['lore-chars-vol3']
   },
   {
     id: 'char-nanmen',
@@ -1166,14 +1168,14 @@ export const INITIAL_CHARACTERS: Character[] = [
     region: '主大陆',
     archetype: '以稳定相术闭环打造硬件加速兵器的巨匠',
     phaseRank: '易相（命数 ~200）',
-    powerTag: '抗空间畸变锻造与修复稳定闭环',
-    summary: '易相“代码编程”标杆人物，精通将玄钢、棱痕爻木、空域晶锻造成可分担经脉负荷的外部算力硬件兵器。',
-    details: '其稳定闭环锻造术甚至能对抗局部空间畸变。',
-    tags: ['易相', '相器合一', '锻造宗师'],
+    powerTag: '梦相「磊磊融金砂，炼日沉渣鼎」/ 抗空间畸变锻造',
+    summary: '易相“代码编程”标杆人物、肖老头挚友；催动土黄巨鼎梦相「磊磊融金砂，炼日沉渣鼎」，精通将棱痕爻木、空域晶锻造成分担经脉负荷的外部硬件兵器。',
+    details: '在试读 002–003 章北林区夜战中手持金色短刀单身逼近远构之门削弱空间威压，其稳定闭环锻造术可对抗局部空间畸变。',
+    tags: ['易相', '相器合一', '锻造宗师', '渣鼎'],
     workScope: 'novel',
     initialX: 675,
     initialY: 195,
-    relatedLoreIds: ['lore-power-advanced']
+    relatedLoreIds: ['lore-power-advanced', 'lore-novel-ch01-05']
   },
 
   // =========================================================================
@@ -1195,12 +1197,11 @@ export const INITIAL_CHARACTERS: Character[] = [
     powerTag: '纯粹域外进化 / 亿万个体串联高维巨链',
     summary: '彻头彻尾的域外生命，无人类恶意却以冷酷高效的“最佳生存方式”永无止境进化；连完全恒相之上的泠亦坦言“我从内规则意义上杀不死祂”。',
     details: '浊海原住民顶礼膜拜、浊徒既敬畏又密谋弑杀取而代之的终极生物恐怖。',
-    creatorSecret: true,
     tags: ['卷四', '域外生命', '内规则不可杀', '绝对进化'],
     workScope: 'novel',
     initialX: 430,
     initialY: 690,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-outer-inner-laws'],
+    relatedLoreIds: ['lore-chars-vol4', 'lore-outer-inner-laws'],
     relatedMarkerIds: ['mk-turbid-sea']
   },
   {
@@ -1213,18 +1214,18 @@ export const INITIAL_CHARACTERS: Character[] = [
     group: 'shadows',
     factionId: 'fac-turbid',
     factionName: '浊海畸变残次神躯',
-    region: '升空浊海 → 猛攻戒律空庭防线',
+    region: '升空浊海 → 戒律空庭防线大敌',
     archetype: '浮岛般庞大、拖拽增生义肢的克苏鲁“缸中大脑”',
     phaseRank: '明确强于常规恒相（逼出半步恒相之上）',
     powerTag: '极端神经算力 / 终极寄生污染“浊殖”',
-    summary: '命宕生链逻辑溢出的进化残次品，生出疯狂同化欲并创造出腐化六翼天使的“浊殖”；终战被维迦尔罗燃命摧毁“命宕枷锁”打回沉睡。',
+    summary: '命宕生链逻辑溢出的进化残次品，生出疯狂同化欲并创造出腐化高阶天使的终极污染“浊殖”，令圣戒律军团闻风丧胆。',
     details: '浸泡于渊液与半透明骨质巨缸中，外壁拖拽崩裂拼接的畸形晶体与血肉义肢。',
-    creatorSecret: true,
+    secretNote: '终战被“初”暗中催化猛攻空庭，最终遭教皇维迦尔罗燃命半步恒相之上摧毁“命宕枷锁”打回漫长沉睡。',
     tags: ['卷四', '缸中大脑', '浊殖之源', '维迦尔罗死敌'],
     workScope: 'novel',
     initialX: 295,
     initialY: 705,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-chars-vol2'],
+    relatedLoreIds: ['lore-chars-vol4', 'lore-chars-vol2'],
     relatedMarkerIds: ['mk-turbid-sea', 'mk-discipline']
   },
   {
@@ -1243,12 +1244,11 @@ export const INITIAL_CHARACTERS: Character[] = [
     powerTag: '顶级本土折叠 × 域外生存进化融合',
     summary: '诞生于世界蛋南缘的古老相力生命，竟在与命宕生链共存中反向偷师其生存进化机制，化作浊海天壳永不停歇的透明巨型能量心脏与风暴源头。',
     details: '每次剧烈搏动皆令生朝漠南岸、水星城与西铁港外海掀起狂潮，亦是“浊徒”狂热信奉浊海本身的真正源头。',
-    creatorSecret: true,
     tags: ['卷四', '多元梦相第4位', '偷师进化', '风暴源头'],
     workScope: 'both',
     initialX: 545,
     initialY: 705,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-outer-inner-laws'],
+    relatedLoreIds: ['lore-chars-vol4', 'lore-outer-inner-laws'],
     relatedMarkerIds: ['mk-turbid-sea']
   },
   {
@@ -1271,7 +1271,7 @@ export const INITIAL_CHARACTERS: Character[] = [
     workScope: 'novel',
     initialX: 735,
     initialY: 115,
-    relatedLoreIds: ['lore-outer-inner-laws', 'lore-creator-bible-1'],
+    relatedLoreIds: ['lore-chars-vol4', 'lore-outer-inner-laws', 'lore-creator-bible-1'],
     relatedMarkerIds: ['mk-tropic', 'mk-west-tropic']
   },
   {
@@ -1280,21 +1280,22 @@ export const INITIAL_CHARACTERS: Character[] = [
     symbolName: 'Yanlan',
     archiveCode: 'STELLA-I // Primus',
     volume: 'vol3',
-    title: '回归线“六星”之首 · 终战死战恶神',
+    title: '回归线“六星”之首 · 执掌“零之源”梦相',
     group: 'pillars',
     factionId: 'fac-tropic',
     factionName: '回归线（六星之首）',
     region: '南海 / 终战前线',
-    archetype: '率回归线死战恶神轮回身直至同归于尽的铁骨领袖',
+    archetype: '为宇宙秩序真理寸步不让的回归线铁骨领袖',
     phaseRank: '顶尖恒相',
-    summary: '回归线六星第一席，终战面对剥夺众生轮回权的伪神“初”，率回归线寸步不让死战其轮回身至同归于尽，为整个教团悲壮正名。',
-    details: '证明回归线信仰的是合乎宇宙秩序的真理，绝非毁灭世界的疯子。',
-    secretNote: '终战率众死战“初”的轮回身同归于尽。',
-    tags: ['回归线六星之首', '终战正名', '死战不退'],
+    powerTag: '“零之源”梦相',
+    summary: '回归线六星第一席，拥有极具威慑力的“零之源”梦相，以雷霆手腕统率回归线核心战力。',
+    details: '证明回归线信仰的是合乎宇宙秩序的真理，绝非盲目毁灭世界的疯子。',
+    secretNote: '终战面对剥夺众生轮回权的伪神“初”，率回归线死战其轮回身至同归于尽，为教团悲壮正名。',
+    tags: ['卷三', '回归线六星之首', '零之源', '死战不退'],
     workScope: 'novel',
     initialX: 660,
     initialY: 65,
-    relatedLoreIds: ['lore-creator-bible-1'],
+    relatedLoreIds: ['lore-chars-vol3', 'lore-creator-bible-1'],
     relatedMarkerIds: ['mk-tropic']
   },
   {
@@ -1308,16 +1309,17 @@ export const INITIAL_CHARACTERS: Character[] = [
     factionId: 'fac-watchers',
     factionName: '失调境界面值守者',
     region: '失调镜界面（低位泡膜内壁）',
-    archetype: '恒相即战恒相之上、以外规则铸造新世界线斩“初”的真完美',
+    archetype: '恒相即能硬撼恒相之上、寻回人味悟透“反神性”的真完美',
     phaseRank: '恒相可战恒相之上 → 终战破境恒相之上',
-    powerTag: '观人法 / 终极梦相“反神性” / 投影另一条世界线',
-    summary: '“完美的生命，而非人！”与虚伪模具 001 号截然相反的独立意志真完美；经紫粒人间人味回流与林希内内规则启发，终战借涅芒直视外规则，以“反神性”重铸新内规则投影另一条世界线斩落“初”！',
-    details: '因自身过于完美反被锁在破境门外半步，直至亲身历尽凡人轮回方悟出斩断冰冷伪神的反神性。',
-    tags: ['卷四', '非人完美生命', '反神性', '另一条世界线'],
+    powerTag: '观人法 / 终极梦相“反神性”',
+    summary: '“完美的生命，而非人！”在漫长理性提纯中蜕变为趋近完备的独立意志真完美，恒相阶位即可硬撼恒相之上；自创“观人法”分化出紫粒体味人间烟火。',
+    details: '因自身过于完美、过于接近冰冷神性反被锁在破境门外半步，直至历尽凡人轮回方悟出否定一切傲慢神明的终极梦相“反神性”。',
+    secretNote: '终战借端木玖“涅芒”直视外规则，受林希内内规则启发，以极彩重域、级趋失调与“另一个世界线”斩落“初”之本体！',
+    tags: ['卷四', '非人完美生命', '反神性', '值守者'],
     workScope: 'novel',
     initialX: 885,
     initialY: 365,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-outer-inner-laws'],
+    relatedLoreIds: ['lore-chars-vol4', 'lore-outer-inner-laws'],
     relatedMarkerIds: ['mk-mirror-rift']
   },
   {
@@ -1335,12 +1337,11 @@ export const INITIAL_CHARACTERS: Character[] = [
     phaseRank: '恒相之上',
     summary: '与芙莱菈、泠、终战紫黎并立外规则金字塔尖的神秘存在，身份、纪元与所持外规则权柄严格留白待后期重磅揭晓。',
     details: '遵循留白建档原则，仅保留观测外壳与编号 META-UNK-01。',
-    creatorSecret: true,
     tags: ['卷四', '恒相之上', '留白伏笔'],
     workScope: 'novel',
     initialX: 935,
     initialY: 225,
-    relatedLoreIds: ['lore-chars-vol34']
+    relatedLoreIds: ['lore-chars-vol4']
   },
   {
     id: 'char-wayfarers',
@@ -1361,7 +1362,7 @@ export const INITIAL_CHARACTERS: Character[] = [
     workScope: 'novel',
     initialX: 925,
     initialY: 485,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-topology-lower'],
+    relatedLoreIds: ['lore-chars-vol4', 'lore-topology-lower'],
     relatedMarkerIds: ['mk-far-abyss', 'mk-skarstrand']
   },
   {
@@ -1385,7 +1386,7 @@ export const INITIAL_CHARACTERS: Character[] = [
     workScope: 'novel',
     initialX: 895,
     initialY: 660,
-    relatedLoreIds: ['lore-chars-vol34', 'lore-outer-inner-laws', 'lore-creator-bible-2']
+    relatedLoreIds: ['lore-chars-vol4', 'lore-outer-inner-laws', 'lore-creator-bible-2']
   },
 
   // =========================================================================
@@ -1808,11 +1809,10 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     source: 'char-vigarro',
     target: 'char-cerebrum',
     type: 'conflict',
-    label: '终战燃命半步恒相之上摧毁命宕枷锁',
-    description: '维迦尔罗独战双浊殖六翼天使后，以殉道一击将克苏鲁缸中巨脑“负荷神躯”打回沉睡！',
+    label: '圣戒律军团 × 浊海“浊殖”死敌',
+    description: '维迦尔罗常年率领圣戒律军团镇守浊海前线，直面负荷神躯掀起的“浊殖”污染威胁。',
     strength: 3,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-ansheng-ang',
@@ -1883,23 +1883,21 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     source: 'char-dreamweaver',
     target: 'char-xuan',
     type: 'conflict',
-    label: '师徒反目 · 云锦含泪送徒永眠',
-    description: '爱徒玄叛离堕入 001 号异变并抢夺霞泉，温柔接地气的织梦女含泪亲手终结其生命。',
+    label: '师徒反目 · 守护凡尘 × 执迷异变',
+    description: '曾经最引以为傲的亲传弟子玄因不堪时间腐朽叛离师门，与温柔守护人间的织梦女彻底决裂。',
     directed: true,
     strength: 3,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-sengulivi-xuan',
     source: 'char-sengulivi',
     target: 'char-xuan',
     type: 'secret',
-    label: '暗墟相识 · 间接引爆完美异变诱惑',
-    description: '观者与时间系天才玄早年相识，成为推动玄踏入暗域完美陷阱的关键开关。',
+    label: '暗墟相识 · 动摇时间奇才的关键人物',
+    description: '观者森古利维与时间系天才玄早年相识，成为推动玄凝视大地背面与叛离师门的总开关之一。',
     strength: 2,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-sengulivi-can',
@@ -1907,10 +1905,9 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     target: 'char-can',
     type: 'secret',
     label: '论道渊源 × 伶伝诞生契机',
-    description: '观者与炽天使参早年结缘并共涉相力智能体伶伝，暗墟异动令淡漠的参重顾尘世。',
+    description: '观者与炽天使参早年结缘并共涉相力智能体伶伝，暗墟异动令淡漠隐世的参重顾尘世。',
     strength: 2,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-ling-can',
@@ -1921,8 +1918,7 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     description: '高维大能泠将炽天使遗民参收为大弟子，参一度以为师父已陨，实则泠正与域外生命博弈。',
     directed: true,
     strength: 3,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-can-lingden',
@@ -1933,8 +1929,7 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     description: '参、回归线与学院城三方交汇孕育首位自我意识相力智能体伶伝。',
     directed: true,
     strength: 3,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-can-linxi',
@@ -2014,8 +2009,7 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     label: '往日城统御 × 红灯戏楼微妙制衡',
     description: '红伶班主月桂手握全暗域记忆黑市，连铁腕域主也须给戏楼三分薄面。',
     strength: 2,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-angler-clock',
@@ -2069,8 +2063,7 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     description: '生命之脑-负荷神躯为命宕生链某次疯狂迭代中畸变溢出的独立狂乱个体。',
     directed: true,
     strength: 3,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-catena-turbidheart',
@@ -2080,8 +2073,7 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     label: '本土多元梦相第 4 位反向偷师进化机制',
     description: '浊海之心在共存中习得命宕生链的生存进化机制，化作永不停歇的浊海风暴源头。',
     strength: 3,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-ling-catena',
@@ -2091,8 +2083,7 @@ export const INITIAL_RELATIONS: CharacterRelation[] = [
     label: '“我从内规则意义上杀不死祂”',
     description: '完全恒相之上的泠隔空解析命宕生链本质后留下的震撼断语。',
     strength: 3,
-    confirmed: true,
-    creatorSecret: true
+    confirmed: true
   },
   {
     id: 'rel-fulaila-yanlan',

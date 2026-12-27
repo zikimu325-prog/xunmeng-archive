@@ -35,7 +35,11 @@ import {
   PHASE_TIERS,
   TECH_COMPARISONS
 } from '../data/worldviewModules';
-import { EOSARA_NAMING_POOLS, PLACE_NAME_DICTIONARY } from '../data/namingData';
+import {
+  EOSARA_NAMING_POOLS,
+  LANGUAGE_SYSTEMS_DRAFT,
+  PLACE_NAME_DICTIONARY
+} from '../data/namingData';
 import { PROJECT_META } from '../data/projectMeta';
 import { IS_PUBLIC_SITE } from '../config/siteMode';
 import { useDreamEggs } from './DreamEggsContext';
@@ -1115,6 +1119,61 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* 五大势力语言体系与书写文字谱系（早期草案参考） */}
+          <div className="panel panel-pad">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--accent-signal)', letterSpacing: '0.14em' }}>
+                  DRAFT REFERENCE // 五大势力语言与文字谱系（早期草案 · 谨慎参考）
+                </div>
+                <h2 style={{ fontFamily: 'var(--font-serif)', margin: '3px 0 0', fontSize: 19 }}>
+                  口语、方言分支与特色书写媒介一览
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => onSelectEntity({ kind: 'lore', id: 'lore-draft-languages' })}
+              >
+                <BookOpen size={13} /> 查阅完整草案卷宗
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
+              {LANGUAGE_SYSTEMS_DRAFT.map((lang) => (
+                <div
+                  key={lang.id}
+                  style={{
+                    padding: '14px 15px',
+                    background: 'var(--bg-surface-2)',
+                    border: '1px solid var(--border-subtle)',
+                    borderTop: '2px solid var(--accent-gold)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: 15, fontFamily: 'var(--font-display)' }}>{lang.polity}</strong>
+                    <span className="chip">DRAFT</span>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>
+                    <strong>口语：</strong>{lang.spoken}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--accent-phase)' }}>
+                    <strong>书写：</strong>{lang.script}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                    <strong>方言 / 秘文：</strong>{lang.dialects}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {lang.highlights}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

@@ -8,7 +8,7 @@ import {
 } from './worldviewModules';
 import { INITIAL_MAPS } from './maps';
 
-export const ARCHIVE_SCHEMA_VERSION = '0.3.0';
+export const ARCHIVE_SCHEMA_VERSION = '0.4.0';
 
 export const DEFAULT_ARCHIVE_DATASET: ArchiveDataset = {
   version: ARCHIVE_SCHEMA_VERSION,
@@ -107,13 +107,28 @@ export const DEFAULT_ARCHIVE_DATASET: ArchiveDataset = {
     },
     {
       filename: '2026-12/群像人物全档案（卷三）.md',
-      importedAt: '批次 02 · 密级',
-      note: '卷三 14 组人物：观者森古利维、往日城六焦点、炽天使参/泠/相力智械伶伝/苌、核子安娜ca003、逐星爱德琳与上官解方。'
+      importedAt: '批次 02',
+      note: '卷三 14 组人物：观者森古利维、往日城六焦点、炽天使参/泠/相力智械伶伝/苌、核子安娜ca003、逐星爱德琳与上官解方（含公开版安全分层）。'
     },
     {
       filename: '2026-12/群像人物全档案（卷四·终卷）.md',
-      importedAt: '批次 02 · 密级',
-      note: '卷四 6 组异神高维（命宕生链/负荷神躯/浊海之心/怀/非人完美紫黎/行迹者xxx）+ 外规则四要素、内内规则与天使背纹铁律。'
+      importedAt: '批次 02',
+      note: '卷四 6 组异神高维（命宕生链/负荷神躯/浊海之心/怀/非人完美紫黎/行迹者xxx）+ 外规则四要素、恒相之上判据与天使背纹铁律。'
+    },
+    {
+      filename: 'DOCX/寻梦大地世界观设定（粗略版）.docx',
+      importedAt: '批次 03 · 草案',
+      note: '【早期草案参考】五大势力语言与书写文字考、中央王国三环风物志/五军编制/20亿年早期纪年表与回归线起源补述（慎用，标注 draft）。'
+    },
+    {
+      filename: 'DOCX/《寻梦大地》开篇试读原稿（001–005章）.docx',
+      importedAt: '批次 03 · 试读',
+      note: '【试读原稿】北林区启程、南门铸杖、远构之门激战、索菲娅回忆、白亭驾驶隧空船 SU-700 登场与道破「昂繁宿」真名。'
+    },
+    {
+      filename: 'DOCX/主线脉络、白日梦计划与终极战力金字塔.docx',
+      importedAt: '批次 03 · 密级草案',
+      note: '【创作者密级草案】早期主线 1–13 脉络、梦质化「白日梦计划」起源、十六恒相终战简纲、六层战力金字塔与紫黎三大无变相术（仅团队版可见）。'
     }
   ]
 };

@@ -314,3 +314,58 @@ export const EOSARA_NAMING_POOLS = {
     ]
   }
 };
+
+export interface LanguageSystemEntry {
+  id: string;
+  polity: string;
+  spoken: string;
+  script: string;
+  dialects: string;
+  highlights: string;
+}
+
+/**
+ * 五大势力语言体系与书写文字谱系（整理自补充 DOCX《世界观设定粗略版》，标注为早期草案参考）
+ */
+export const LANGUAGE_SYSTEMS_DRAFT: LanguageSystemEntry[] = [
+  {
+    id: 'lang-central',
+    polity: '中央王国',
+    spoken: '王国语（融合古人类语与圣族语，动词体现尊卑）',
+    script: '辉纹字（100+单结构复杂会意文，高阶官书用金相墨）',
+    dialects: '北境缄默语（喉音极简，“烬”=相力）/ 东南海疆双关语（“船”暗喻逃离命运）',
+    highlights: '笔画本身蕴含相力流动轨迹，方言与地域民俗高度绑定。'
+  },
+  {
+    id: 'lang-discipline',
+    polity: '戒律空庭',
+    spoken: '圣律语（双音节敬语“云恩/冰怒”，严格神-人-物语序）',
+    script: '32 符冰凌文字（尖锐交错，刻于特制冰石板）',
+    dialects: '宗教典籍专用“云相墨水”书写，月光下浮现隐藏祷文',
+    highlights: '高度森严的礼制与神权秩序直接内嵌在语法与书写媒介里。'
+  },
+  {
+    id: 'lang-academy',
+    polity: '学院城',
+    spoken: '理言（源自数理术语如“熵变/弦跃”，否定情感修饰）',
+    script: '万识码（二进制-象形混合字）+ 思维速记晶片',
+    dialects: '东部流云港“数据密语”（以学术论文摘要加密黑市代号）',
+    highlights: '理言已在试读稿第 005 章实装（白亭腕式仪紧急汇报昂繁宿）。'
+  },
+  {
+    id: 'lang-tropic',
+    polity: '回归线',
+    spoken: '碎片化口语 + 手势比划（反抗组织暗学王国语）',
+    script: '坍缩文（13 种核心符号，组词呈宇宙爆炸状辐射变形）',
+    dialects: '底层平民常用简化替代体，高阶教义晦涩难辨',
+    highlights: '符号形态直观呼应组织“轮回坍缩与宇宙重创”的深层信仰。'
+  },
+  {
+    id: 'lang-eosara',
+    polity: '生朝漠',
+    spoken: '卡泰语系 & 新城语系（沙喉语 / 潮音语 / 蕈语）',
+    script: '傩相城 28 字母圆润“灼沙文” / 灿金地楔形象形文与简化体',
+    dialects: '傩相城通用王国语与圣律语；灿金地知识分子随旅游兴起兼通王国语',
+    highlights: '凸显数千城邦语言混杂、商贸驱动双语并存的乱世荒漠肌理。'
+  }
+];

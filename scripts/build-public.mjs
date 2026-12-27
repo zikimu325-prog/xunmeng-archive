@@ -32,9 +32,10 @@ const assetsDir = path.join(rootDir, 'dist', 'assets');
 const jsFiles = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js'));
 const forbiddenSecrets = [
   'Exuvia Primordialis',
-  'STELLA-II // Speculator',
+  '初的蝉蜕',
   'ARC-BIB-001',
   'ARC-BIB-002',
+  'ARC-BIB-003',
   'CORE-APEX-000',
   'SPECIMEN-001'
 ];
