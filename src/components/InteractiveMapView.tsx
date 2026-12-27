@@ -4,6 +4,7 @@ import {
   BookOpen,
   CloudFog,
   Compass,
+  Download,
   Eye,
   Globe2,
   Grid,
@@ -11,10 +12,14 @@ import {
   Layers,
   MapPin,
   Maximize2,
+  Moon,
+  Mountain,
   Plus,
   Route,
+  ScrollText,
   Trash2,
   Users,
+  Waves,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
@@ -26,6 +31,14 @@ import type {
 } from '../types/world';
 import { IS_PUBLIC_SITE } from '../config/siteMode';
 import { OblateGlobeView } from './OblateGlobeView';
+import {
+  renderAntiqueAtlasPlate,
+  type AtlasPlateStyle
+} from '../utils/antiqueCartography';
+import {
+  AntiqueRouteLayer,
+  HandDrawnMarkerStamp
+} from './CartographyMarkers';
 
 interface InteractiveMapViewProps {
   dataset: ArchiveDataset;
@@ -67,9 +80,11 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
   const currentMap =
     dataset.maps.find((m) => m.id === activeMapId) ?? dataset.maps[0];
 
-  // 舆图视图模式：3D 可旋转扁球体世界蛋 ⇄ 4 层可编辑 2D 平面图
-  const [atlasMode, setAtlasMode] = useState<'globe' | 'flat'>(() =>
-    selectedMarkerId ? 'flat' : 'globe'
+  // 默认进入手绘古卷 2D 平面沙盘，一键随时切换至 3D 扁球体世界蛋
+  const [atlasMode, setAtlasMode] = useState<'globe' | 'flat'>('flat');
+  // 印版风格：羊皮古卷（手绘暖纸铁胆墨） ⇄ 星穹铜版（暗夜描金古图）
+  const [plateStyle, setPlateStyle] = useState<AtlasPlateStyle>(() =>
+    currentMap.theme === 'world-back' ? 'copperplate' : 'parchment'
   );
 
   useEffect(() => {
@@ -78,24 +93,43 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
     }
   }, [selectedMarkerId]);
 
-  // 图层开关
+  // 制图师图层控制开关
+  const [layersOpen, setLayersOpen] = useState(false);
   const [showZones, setShowZones] = useState(true);
+  const [showTerrain, setShowTerrain] = useState(true);
+  const [showWaterAndRhumb, setShowWaterAndRhumb] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
   const [showFog, setShowFog] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
 
-  // 缩放平移
+  // 悬停卷轴气泡状态 & 古典字体就绪标记（确保 Noto Serif SC / Cinzel 加载后重绘高清铭牌与曲线题字）
+  const [hoveredMarkerId, setHoveredMarkerId] = useState<string | null>(null);
+  const [fontsReady, setFontsReady] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      document.fonts.ready.then(() => {
+        if (active) setFontsReady(true);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 缩放平移（支持 0.65× 到 3.2× 高倍古图细读）
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
 
-  // 地图交互模式：browse / place-marker
+  // 标绘自定义地标状态
   const [placeMode, setPlaceMode] = useState(false);
   const [pendingCoord, setPendingCoord] = useState<{ x: number; y: number } | null>(null);
   const [newName, setNewName] = useState('');
   const [newSubtitle, setNewSubtitle] = useState('');
   const [newKind, setNewKind] = useState<MapMarker['kind']>('city');
-  const [newColor, setNewColor] = useState('#D4A853');
+  const [newColor, setNewColor] = useState('#A63A28');
   const [newSummary, setNewSummary] = useState('');
 
   // 新增自定义地图层
@@ -113,6 +147,65 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
 
   const selectedMarker =
     currentMap.markers.find((mk) => mk.id === selectedMarkerId) ?? null;
+  const hoveredMarker =
+    currentMap.markers.find((mk) => mk.id === hoveredMarkerId) ?? null;
+
+  // 2× 高分屏程序化手绘古地图底版纹理（带 LRU 缓存，缩放拖拽 60fps 零卡顿）
+  const antiquePlateUrl = useMemo(() => {
+    if (atlasMode !== 'flat') return '';
+    return renderAntiqueAtlasPlate(currentMap, {
+      plateStyle,
+      showZones,
+      showTerrain,
+      showWaterAndRhumb,
+      showGrid,
+      fontReady: fontsReady
+    });
+  }, [
+    atlasMode,
+    currentMap,
+    fontsReady,
+    plateStyle,
+    showGrid,
+    showTerrain,
+    showWaterAndRhumb,
+    showZones
+  ]);
+
+  const switchFlatMap = (mapId: string, markerId: string | null = null) => {
+    setAtlasMode('flat');
+    onSelectMapId(mapId);
+    onSelectMarkerId(markerId);
+    setHoveredMarkerId(null);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    // 翻转至大地背面时自动推荐星穹铜版暗夜印版，回到表世界切回羊皮古卷
+    if (mapId === 'map-world-back') {
+      setPlateStyle('copperplate');
+    } else if (currentMap.id === 'map-world-back') {
+      setPlateStyle('parchment');
+    }
+  };
+
+  /** 点击右侧列表定位并聚焦某地标 */
+  const focusMarkerOnAtlas = (mk: MapMarker) => {
+    onSelectMarkerId(mk.id);
+    const targetZoom = Math.max(zoom, 1.38);
+    setZoom(targetZoom);
+    setPan({
+      x: (currentMap.width / 2 - mk.x) * targetZoom,
+      y: (currentMap.height / 2 - mk.y) * targetZoom
+    });
+  };
+
+  /** 导出 2400×1560 高清手绘古图 PNG 底版 */
+  const handleExportPlatePng = () => {
+    if (!antiquePlateUrl) return;
+    const link = document.createElement('a');
+    link.href = antiquePlateUrl;
+    link.download = `somniterra-${currentMap.id}-${plateStyle}.png`;
+    link.click();
+  };
 
   const clientToMapCoords = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
@@ -125,8 +218,8 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
     const x = (vbX - (cx + pan.x)) / zoom + cx;
     const y = (vbY - (cy + pan.y)) / zoom + cy;
     return {
-      x: Math.round(Math.max(20, Math.min(currentMap.width - 20, x))),
-      y: Math.round(Math.max(20, Math.min(currentMap.height - 20, y)))
+      x: Math.round(Math.max(36, Math.min(currentMap.width - 36, x))),
+      y: Math.round(Math.max(36, Math.min(currentMap.height - 36, y)))
     };
   };
 
@@ -159,13 +252,13 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
         x: drag.origX + (e.clientX - drag.startX) * scaleX,
         y: drag.origY + (e.clientY - drag.startY) * scaleY
       });
-    } else if (drag.mode === 'marker') {
+    } else if (drag.mode === 'marker' && !IS_PUBLIC_SITE) {
       const dx = ((e.clientX - drag.startX) * scaleX) / zoom;
       const dy = ((e.clientY - drag.startY) * scaleY) / zoom;
       onUpsertMarker(currentMap.id, {
         ...drag.marker,
-        x: Math.round(Math.max(25, Math.min(currentMap.width - 25, drag.origX + dx))),
-        y: Math.round(Math.max(25, Math.min(currentMap.height - 25, drag.origY + dy)))
+        x: Math.round(Math.max(36, Math.min(currentMap.width - 36, drag.origX + dx))),
+        y: Math.round(Math.max(36, Math.min(currentMap.height - 36, drag.origY + dy)))
       });
     }
   };
@@ -229,40 +322,27 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
       markers: [],
       routes: []
     });
-    onSelectMapId(id);
+    switchFlatMap(id);
     setNewMapName('');
     setNewMapDesc('');
     setShowNewMapModal(false);
   };
 
-  const bgGradientStyle = useMemo(() => {
-    if (currentMap.theme === 'world-back') {
-      return 'radial-gradient(circle at 50% 50%, #19142c 0%, #090812 80%)';
-    }
-    if (currentMap.theme === 'eosara') {
-      return 'radial-gradient(circle at 52% 44%, #261c14 0%, #120e0b 82%)';
-    }
-    if (currentMap.theme === 'academy') {
-      return 'radial-gradient(circle at 55% 42%, #13272b 0%, #0a1218 82%)';
-    }
-    return 'radial-gradient(circle at 50% 35%, #162235 0%, #0a0f19 82%)';
-  }, [currentMap.theme]);
+  const isParchment = plateStyle === 'parchment';
+  const labelTextFill = isParchment ? '#22170F' : '#F4ECE0';
+  const labelHaloStroke = isParchment ? 'rgba(239, 228, 204, 0.92)' : 'rgba(11, 15, 23, 0.9)';
+  const labelLatinFill = isParchment ? '#7A542C' : '#D6B25E';
 
   return (
     <div className="full-bleed-page">
       {/* 地图顶部工具栏 */}
       <div className="workspace-toolbar">
         <div className="toolbar-group">
-          <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16 }}>多层交互地图</strong>
+          <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16 }}>
+            手绘古卷舆图馆
+          </strong>
 
           <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${atlasMode === 'globe' ? 'btn-primary' : ''}`}
-              onClick={() => setAtlasMode('globe')}
-            >
-              <Globe2 size={13} /> 3D 扁球体世界蛋
-            </button>
             {dataset.maps.map((m) => (
               <button
                 key={m.id}
@@ -270,17 +350,20 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
                 className={`btn btn-sm ${
                   atlasMode === 'flat' && currentMap.id === m.id ? 'btn-primary' : ''
                 }`}
-                onClick={() => {
-                  setAtlasMode('flat');
-                  onSelectMapId(m.id);
-                  onSelectMarkerId(null);
-                  setZoom(1);
-                  setPan({ x: 0, y: 0 });
-                }}
+                onClick={() => switchFlatMap(m.id)}
               >
                 {m.name.split('·')[0].trim()}
               </button>
             ))}
+
+            <button
+              type="button"
+              className={`btn btn-sm ${atlasMode === 'globe' ? 'btn-primary' : ''}`}
+              onClick={() => setAtlasMode('globe')}
+            >
+              <Globe2 size={13} /> 3D 扁球体世界蛋
+            </button>
+
             {!IS_PUBLIC_SITE && (
               <button
                 type="button"
@@ -303,7 +386,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
               type="button"
               className="btn btn-sm"
               style={{ borderColor: 'rgba(155,135,216,0.5)', color: '#c8b8f5' }}
-              onClick={() => onSelectMapId('map-world-back')}
+              onClick={() => switchFlatMap('map-world-back')}
             >
               <ArrowRightLeft size={13} /> 翻转大地背面
             </button>
@@ -312,7 +395,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
             <button
               type="button"
               className="btn btn-sm btn-phase"
-              onClick={() => onSelectMapId('map-world-front')}
+              onClick={() => switchFlatMap('map-world-front')}
             >
               <ArrowRightLeft size={13} /> 返回表世界
             </button>
@@ -369,7 +452,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
             className="input"
             style={{ maxWidth: 240 }}
             required
-            placeholder="新地图名称（如 北林区2D城图 / 学院城）"
+            placeholder="新地图名称（如 北林区2D城图 / 墨城深井）"
             value={newMapName}
             onChange={(e) => setNewMapName(e.target.value)}
           />
@@ -393,691 +476,750 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
         </form>
       )}
 
-      {/* 3D 扁球体世界蛋模式 ⇄ 2D 可编辑平面沙盘 */}
+      {/* 3D 扁球体世界蛋模式 ⇄ 手绘古卷 2D 舆图 */}
       {atlasMode === 'globe' ? (
         <div style={{ flex: 1, overflowY: 'auto' }}>
           <OblateGlobeView
-            onOpenFlatMap={(mapId) => {
-              onSelectMapId(mapId);
-              onSelectMarkerId(null);
-              setAtlasMode('flat');
-              setZoom(1);
-              setPan({ x: 0, y: 0 });
-            }}
+            onOpenFlatMap={(mapId) => switchFlatMap(mapId)}
             onSelectEntity={onSelectEntity}
           />
         </div>
       ) : (
-      <div className="workspace-split">
-        <div className="canvas-stage" style={{ background: bgGradientStyle }}>
-          {/* 左上角图层开关控制面板 */}
-          <div className="canvas-legend" style={{ maxWidth: 260 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-gold)', letterSpacing: '0.1em' }}>
-              <Layers size={12} style={{ verticalAlign: -2, marginRight: 5 }} />
-              沙盘图层开关
+        <div className="workspace-split">
+          <div
+            className={`canvas-stage atlas-stage ${
+              isParchment ? 'atlas-stage--parchment' : 'atlas-stage--copperplate'
+            }`}
+          >
+            {/* 右上角紧凑制图师印版与图层控制台（绝不遮挡左上雕花图题铭牌） */}
+            <div className="atlas-desk-panel">
+              <div className="atlas-desk-bar">
+                <div className="atlas-plate-pill" role="group" aria-label="古图印版切换">
+                  <button
+                    type="button"
+                    className={`atlas-plate-btn ${isParchment ? 'is-active' : ''}`}
+                    onClick={() => setPlateStyle('parchment')}
+                    title="16 世纪羊皮纸铁胆墨水彩古卷"
+                  >
+                    <ScrollText size={12} /> 羊皮古卷
+                  </button>
+                  <button
+                    type="button"
+                    className={`atlas-plate-btn ${!isParchment ? 'is-active' : ''}`}
+                    onClick={() => setPlateStyle('copperplate')}
+                    title="暗夜星穹描金铜版古图"
+                  >
+                    <Moon size={12} /> 星穹铜版
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className={`atlas-desk-icon-btn ${layersOpen ? 'is-active' : ''}`}
+                  onClick={() => setLayersOpen((v) => !v)}
+                  title="展开/收起制图师图层开关"
+                >
+                  <Layers size={12} /> 图层
+                </button>
+
+                <button
+                  type="button"
+                  className="atlas-desk-icon-btn"
+                  onClick={handleExportPlatePng}
+                  title="导出 2400×1560 高清古地图手绘底版 PNG"
+                >
+                  <Download size={12} /> 导出图版
+                </button>
+              </div>
+
+              {layersOpen && (
+                <div className="atlas-layer-popover">
+                  <div className="atlas-layer-title">CARTOGRAPHER&apos;S DESK // 图层</div>
+                  <label className="atlas-layer-check">
+                    <input
+                      type="checkbox"
+                      checked={showZones}
+                      onChange={(e) => setShowZones(e.target.checked)}
+                    />
+                    陆地海岸与水彩疆域
+                  </label>
+                  <label className="atlas-layer-check">
+                    <input
+                      type="checkbox"
+                      checked={showTerrain}
+                      onChange={(e) => setShowTerrain(e.target.checked)}
+                    />
+                    <Mountain size={12} /> 手绘山川、森林、沙丘与秘境
+                  </label>
+                  <label className="atlas-layer-check">
+                    <input
+                      type="checkbox"
+                      checked={showWaterAndRhumb}
+                      onChange={(e) => setShowWaterAndRhumb(e.target.checked)}
+                    />
+                    <Waves size={12} /> 铜版水纹、卷浪与斜航网
+                  </label>
+                  <label className="atlas-layer-check">
+                    <input
+                      type="checkbox"
+                      checked={showRoutes}
+                      onChange={(e) => setShowRoutes(e.target.checked)}
+                    />
+                    <Route size={12} /> 商道、秘径与冷暖洋流
+                  </label>
+                  <label className="atlas-layer-check">
+                    <input
+                      type="checkbox"
+                      checked={showGrid}
+                      onChange={(e) => setShowGrid(e.target.checked)}
+                    />
+                    <Grid size={12} /> 经纬投影弧网
+                  </label>
+                  <label className="atlas-layer-check">
+                    <input
+                      type="checkbox"
+                      checked={showLabels}
+                      onChange={(e) => setShowLabels(e.target.checked)}
+                    />
+                    <Eye size={12} /> 城邦图章题名
+                  </label>
+                  <label className="atlas-layer-check">
+                    <input
+                      type="checkbox"
+                      checked={showFog}
+                      onChange={(e) => setShowFog(e.target.checked)}
+                    />
+                    <CloudFog size={12} /> 边缘迷雾探索滤镜
+                  </label>
+
+                  {currentMap.customImageDataUrl && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ marginTop: 4 }}
+                      onClick={() => onUpdateMapBaseImage(currentMap.id, undefined)}
+                    >
+                      清除自定义底图
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-            <label className="legend-item" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={showZones}
-                onChange={(e) => setShowZones(e.target.checked)}
-              />
-              地形轮廓与疆域
-            </label>
-            <label className="legend-item" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={showRoutes}
-                onChange={(e) => setShowRoutes(e.target.checked)}
-              />
-              <Route size={12} /> 商道 / 秘径 / 迁徙轨迹
-            </label>
-            <label className="legend-item" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={showFog}
-                onChange={(e) => setShowFog(e.target.checked)}
-              />
-              <CloudFog size={12} /> 战争迷雾遮蔽滤镜
-            </label>
-            <label className="legend-item" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={showGrid}
-                onChange={(e) => setShowGrid(e.target.checked)}
-              />
-              <Grid size={12} /> 经纬观测网格
-            </label>
-            <label className="legend-item" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={showLabels}
-                onChange={(e) => setShowLabels(e.target.checked)}
-              />
-              <Eye size={12} /> 显示地标名称
-            </label>
-            {currentMap.customImageDataUrl && (
+
+            {/* 左下角悬停古卷考据气泡 */}
+            {hoveredMarker && (
+              <div
+                className={`atlas-hover-scroll ${
+                  isParchment ? 'atlas-hover-scroll--parchment' : 'atlas-hover-scroll--copperplate'
+                }`}
+              >
+                {hoveredMarker.westernName && (
+                  <div className="atlas-hover-scroll-latin">{hoveredMarker.westernName}</div>
+                )}
+                <div className="atlas-hover-scroll-title">{hoveredMarker.name}</div>
+                <div className="atlas-hover-scroll-desc">{hoveredMarker.summary}</div>
+              </div>
+            )}
+
+            {/* 底部缩放与 LOD 细节层级指示器 */}
+            <div className="canvas-hud">
               <button
                 type="button"
-                className="btn btn-sm"
-                style={{ marginTop: 4 }}
-                onClick={() => onUpdateMapBaseImage(currentMap.id, undefined)}
+                className="btn btn-ghost btn-sm"
+                onClick={() => setZoom((z) => Math.min(3.2, Number((z + 0.22).toFixed(2))))}
+                title="放大古图细读"
               >
-                清除自定义底图
+                <ZoomIn size={15} />
               </button>
-            )}
-          </div>
+              <span
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 11.5,
+                  minWidth: 44,
+                  textAlign: 'center'
+                }}
+              >
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.22).toFixed(2))))}
+                title="缩小俯瞰全局"
+              >
+                <ZoomOut size={15} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+                title="复位全图视角"
+              >
+                <Maximize2 size={14} />
+              </button>
+              <span className="atlas-lod-badge">
+                {zoom >= 1.3 ? 'DETAIL · 拉丁题签已展开' : 'MACRO · 滚轮放大看细部'}
+              </span>
+            </div>
 
-          {/* 底部缩放与比例尺 */}
-          <div className="canvas-hud">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => setZoom((z) => Math.min(2.6, Number((z + 0.18).toFixed(2))))}
-            >
-              <ZoomIn size={15} />
-            </button>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, minWidth: 42, textAlign: 'center' }}>
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.18).toFixed(2))))}
-            >
-              <ZoomOut size={15} />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setZoom(1);
-                setPan({ x: 0, y: 0 });
+            <svg
+              ref={svgRef}
+              viewBox={`0 0 ${currentMap.width} ${currentMap.height}`}
+              className="atlas-svg-viewport"
+              style={{ cursor: placeMode ? 'crosshair' : 'grab' }}
+              onWheel={(e) => {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? -0.14 : 0.14;
+                setZoom((z) => Math.max(0.65, Math.min(3.2, Number((z + delta).toFixed(2)))));
               }}
+              onPointerDown={handleSvgPointerDown}
+              onPointerMove={handleSvgPointerMove}
+              onPointerUp={handleSvgPointerUp}
+              onPointerLeave={handleSvgPointerUp}
             >
-              <Maximize2 size={14} />
-            </button>
-            <span
-              style={{
-                fontSize: 11,
-                color: 'var(--text-muted)',
-                borderLeft: '1px solid var(--border-subtle)',
-                paddingLeft: 8
-              }}
-            >
-              {currentMap.scaleLabel}
-            </span>
-          </div>
-
-          <svg
-            ref={svgRef}
-            viewBox={`0 0 ${currentMap.width} ${currentMap.height}`}
-            width="100%"
-            height="100%"
-            style={{ display: 'block', cursor: placeMode ? 'crosshair' : 'grab' }}
-            onWheel={(e) => {
-              e.preventDefault();
-              const delta = e.deltaY > 0 ? -0.12 : 0.12;
-              setZoom((z) => Math.max(0.6, Math.min(2.6, Number((z + delta).toFixed(2)))));
-            }}
-            onPointerDown={handleSvgPointerDown}
-            onPointerMove={handleSvgPointerMove}
-            onPointerUp={handleSvgPointerUp}
-            onPointerLeave={handleSvgPointerUp}
-          >
-            <defs>
-              <pattern id="mapCoordGrid" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path
-                  d="M 60 0 L 0 0 0 60"
-                  fill="none"
-                  stroke="rgba(212,168,83,0.08)"
-                  strokeWidth="1"
-                />
-              </pattern>
-              <radialGradient id="skyWindowHalo" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#88e3e8" stopOpacity="0.28" />
-                <stop offset="65%" stopColor="#4cc3c8" stopOpacity="0.06" />
-                <stop offset="100%" stopColor="#4cc3c8" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="fogVeil" cx="50%" cy="50%" r="60%">
-                <stop offset="25%" stopColor="rgba(10,14,22,0)" />
-                <stop offset="100%" stopColor="rgba(8,11,18,0.78)" />
-              </radialGradient>
-            </defs>
-
-            <rect
-              data-role="map-backdrop"
-              x="0"
-              y="0"
-              width={currentMap.width}
-              height={currentMap.height}
-              fill={showGrid ? 'url(#mapCoordGrid)' : 'transparent'}
-            />
-
-            <g
-              transform={`translate(${currentMap.width / 2 + pan.x}, ${
-                currentMap.height / 2 + pan.y
-              }) scale(${zoom}) translate(${-currentMap.width / 2}, ${-currentMap.height / 2})`}
-            >
-              {/* 用户自定义底图支持 */}
-              {currentMap.customImageDataUrl && (
-                <image
-                  href={currentMap.customImageDataUrl}
-                  x="0"
-                  y="0"
-                  width={currentMap.width}
-                  height={currentMap.height}
-                  preserveAspectRatio="xMidYMid meet"
-                  opacity="0.88"
-                  style={{ pointerEvents: 'none' }}
-                />
-              )}
-
-              {/* 世界蛋表世界专属装饰：穹顶天窗光晕与外围散乱星球 */}
-              {currentMap.theme === 'world-front' && !currentMap.customImageDataUrl && (
-                <g style={{ pointerEvents: 'none' }}>
-                  <circle cx="600" cy="232" r="142" fill="url(#skyWindowHalo)" />
-                  <circle
-                    cx="600"
-                    cy="232"
-                    r="112"
-                    fill="none"
-                    stroke="rgba(136,227,232,0.34)"
-                    strokeWidth="1.5"
-                    strokeDasharray="6 6"
+              <defs>
+                <radialGradient id="atlasFogVeil" cx="50%" cy="50%" r="58%">
+                  <stop offset="28%" stopColor="rgba(16,12,8,0)" />
+                  <stop
+                    offset="100%"
+                    stopColor={
+                      isParchment ? 'rgba(54,38,20,0.72)' : 'rgba(6,8,14,0.84)'
+                    }
                   />
-                  {/* 浊海散乱星球点缀 */}
-                  {[
-                    [165, 675, 5],
-                    [280, 712, 3.5],
-                    [420, 740, 4.5],
-                    [780, 738, 4],
-                    [930, 706, 5.2],
-                    [1040, 668, 3.6],
-                    [110, 560, 3.2],
-                    [1092, 575, 4]
-                  ].map(([sx, sy, sr], idx) => (
-                    <circle
-                      key={idx}
-                      cx={sx}
-                      cy={sy}
-                      r={sr}
-                      fill="#f0d399"
-                      opacity="0.72"
-                    />
-                  ))}
-                </g>
-              )}
+                </radialGradient>
+              </defs>
 
-              {/* 区域 / 地貌多边形 */}
-              {showZones &&
-                currentMap.zones.map((zone) => (
-                  <g key={zone.id} style={{ pointerEvents: 'none' }}>
+              <rect
+                data-role="map-backdrop"
+                x="0"
+                y="0"
+                width={currentMap.width}
+                height={currentMap.height}
+                fill="transparent"
+              />
+
+              <g
+                transform={`translate(${currentMap.width / 2 + pan.x}, ${
+                  currentMap.height / 2 + pan.y
+                }) scale(${zoom}) translate(${-currentMap.width / 2}, ${-currentMap.height / 2})`}
+              >
+                {/* 2× 高分屏程序化羊皮纸 / 铜版手绘古地图底版 */}
+                {antiquePlateUrl && (
+                  <image
+                    href={antiquePlateUrl}
+                    x="0"
+                    y="0"
+                    width={currentMap.width}
+                    height={currentMap.height}
+                    style={{ pointerEvents: 'none' }}
+                  />
+                )}
+
+                {/* 若用户上传自定义手绘原图，嵌入经纬饰框内展示 */}
+                {currentMap.customImageDataUrl && (
+                  <image
+                    href={currentMap.customImageDataUrl}
+                    x="28"
+                    y="28"
+                    width={currentMap.width - 56}
+                    height={currentMap.height - 56}
+                    preserveAspectRatio="xMidYMid meet"
+                    opacity="0.92"
+                    style={{ pointerEvents: 'none' }}
+                  />
+                )}
+
+                {/* 自定义空白图回退：若该图无地理蓝图但有 zones，保留柔和显示 */}
+                {showZones &&
+                  currentMap.theme === 'custom' &&
+                  currentMap.zones.map((zone) => (
                     <path
+                      key={zone.id}
                       d={zone.path}
                       fill={zone.fill}
                       stroke={zone.stroke}
+                      strokeWidth="1.5"
+                      style={{ pointerEvents: 'none' }}
+                    />
+                  ))}
+
+                {/* 有机手绘古风航线、双轨商道、高夫地图朱红点线与洋流 */}
+                {showRoutes && (
+                  <AntiqueRouteLayer
+                    routes={currentMap.routes}
+                    plateStyle={plateStyle}
+                    zoom={zoom}
+                  />
+                )}
+
+                {/* 战争迷雾遮蔽滤镜 */}
+                {showFog && (
+                  <rect
+                    x="26"
+                    y="26"
+                    width={currentMap.width - 52}
+                    height={currentMap.height - 52}
+                    fill="url(#atlasFogVeil)"
+                    style={{ pointerEvents: 'none' }}
+                  />
+                )}
+
+                {/* 标绘中预览十字准星 */}
+                {pendingCoord && (
+                  <g transform={`translate(${pendingCoord.x}, ${pendingCoord.y})`}>
+                    <circle
+                      r="16"
+                      fill="rgba(166,58,40,0.18)"
+                      stroke="#a63a28"
                       strokeWidth="1.8"
                     />
-                    <text
-                      x={zone.labelX}
-                      y={zone.labelY}
-                      textAnchor="middle"
-                      fill="rgba(238,231,215,0.42)"
-                      fontSize="16"
-                      fontWeight="700"
-                      letterSpacing="0.22em"
-                      style={{ fontFamily: 'var(--font-serif)' }}
-                    >
-                      {zone.name}
-                    </text>
+                    <line x1="-22" y1="0" x2="22" y2="0" stroke="#a63a28" strokeWidth="1.2" />
+                    <line x1="0" y1="-22" x2="0" y2="22" stroke="#a63a28" strokeWidth="1.2" />
                   </g>
-                ))}
+                )}
 
-              {/* 路线 / 商道 / 虚线秘径 / 移动轨迹 */}
-              {showRoutes &&
-                currentMap.routes.map((rt) => {
-                  const d = rt.points
-                    .map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'} ${x} ${y}`)
-                    .join(' ');
+                {/* 手绘微缩建筑图章与渐进缩放 LOD 题签 */}
+                {currentMap.markers.map((mk) => {
+                  const isSelected = selectedMarkerId === mk.id;
+                  const isHovered = hoveredMarkerId === mk.id;
+                  const shortTitle = mk.name.split('（')[0];
+
                   return (
-                    <g key={rt.id} style={{ pointerEvents: 'none' }}>
-                      <path
-                        d={d}
-                        fill="none"
-                        stroke={rt.color}
-                        strokeWidth={rt.kind === 'trade' ? 2.4 : 2}
-                        strokeDasharray={rt.dashed ? '7 6' : undefined}
-                        opacity="0.78"
+                    <g
+                      key={mk.id}
+                      transform={`translate(${mk.x}, ${mk.y})`}
+                      style={{ cursor: 'pointer' }}
+                      data-cursor-label="INSPECT"
+                      onPointerEnter={() => setHoveredMarkerId(mk.id)}
+                      onPointerLeave={() =>
+                        setHoveredMarkerId((prev) => (prev === mk.id ? null : prev))
+                      }
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        if (mk.id === 'mk-eosara-gate') switchFlatMap('map-eosara');
+                        else if (mk.id === 'mk-academy') switchFlatMap('map-academy');
+                        else if (mk.id === 'mk-dark-stairs')
+                          switchFlatMap('map-world-back', 'mk-back-stairs');
+                        else if (mk.id === 'mk-back-stairs')
+                          switchFlatMap('map-world-front', 'mk-dark-stairs');
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onSelectMarkerId(mk.id);
+                        if (!IS_PUBLIC_SITE) {
+                          dragRef.current = {
+                            mode: 'marker',
+                            marker: mk,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            origX: mk.x,
+                            origY: mk.y
+                          };
+                        }
+                      }}
+                    >
+                      <HandDrawnMarkerStamp
+                        marker={mk}
+                        plateStyle={plateStyle}
+                        isSelected={isSelected}
+                        isHovered={isHovered}
                       />
+
+                      {showLabels && (
+                        <g transform="translate(0, 26)" style={{ pointerEvents: 'none' }}>
+                          <text
+                            textAnchor="middle"
+                            fill={labelHaloStroke}
+                            stroke={labelHaloStroke}
+                            strokeWidth="4.2"
+                            strokeLinejoin="round"
+                            fontSize={mk.kind === 'capital' ? 12.6 : 11.4}
+                            fontWeight="700"
+                            style={{ fontFamily: '"Noto Serif SC", "Songti SC", "STSong", Georgia, serif' }}
+                          >
+                            {shortTitle}
+                          </text>
+                          <text
+                            textAnchor="middle"
+                            fill={labelTextFill}
+                            fontSize={mk.kind === 'capital' ? 12.6 : 11.4}
+                            fontWeight="700"
+                            style={{ fontFamily: '"Noto Serif SC", "Songti SC", "STSong", Georgia, serif' }}
+                          >
+                            {shortTitle}
+                          </text>
+
+                          {/* 缩放 ≥ 1.25× 时渐进展示拉丁/西文地名副标（LOD） */}
+                          {zoom >= 1.25 && mk.westernName && (
+                            <>
+                              <text
+                                y="12.5"
+                                textAnchor="middle"
+                                fill={labelHaloStroke}
+                                stroke={labelHaloStroke}
+                                strokeWidth="3.2"
+                                fontSize="8.6"
+                                fontStyle="italic"
+                                style={{ fontFamily: '"Cinzel", "IBM Plex Mono", Georgia, serif' }}
+                              >
+                                {mk.westernName.split('·')[0].trim()}
+                              </text>
+                              <text
+                                y="12.5"
+                                textAnchor="middle"
+                                fill={labelLatinFill}
+                                fontSize="8.6"
+                                fontStyle="italic"
+                                style={{ fontFamily: '"Cinzel", "IBM Plex Mono", Georgia, serif' }}
+                              >
+                                {mk.westernName.split('·')[0].trim()}
+                              </text>
+                            </>
+                          )}
+                        </g>
+                      )}
                     </g>
                   );
                 })}
-
-              {/* 战争迷雾可选覆盖层 */}
-              {showFog && (
-                <rect
-                  x="0"
-                  y="0"
-                  width={currentMap.width}
-                  height={currentMap.height}
-                  fill="url(#fogVeil)"
-                  style={{ pointerEvents: 'none' }}
-                />
-              )}
-
-              {/* 标绘中预览十字准星 */}
-              {pendingCoord && (
-                <g transform={`translate(${pendingCoord.x}, ${pendingCoord.y})`}>
-                  <circle r="14" fill="rgba(212,168,83,0.22)" stroke="#d4a853" strokeWidth="2" />
-                  <line x1="-18" y1="0" x2="18" y2="0" stroke="#d4a853" strokeWidth="1.2" />
-                  <line x1="0" y1="-18" x2="0" y2="18" stroke="#d4a853" strokeWidth="1.2" />
-                </g>
-              )}
-
-              {/* 地标图钉（支持拖拽微调） */}
-              {currentMap.markers.map((mk) => {
-                const isSelected = selectedMarkerId === mk.id;
-                const r =
-                  mk.kind === 'capital' || mk.kind === 'mobile'
-                    ? 11
-                    : mk.kind === 'portal' || mk.kind === 'mystery'
-                    ? 10
-                    : 8.5;
-
-                return (
-                  <g
-                    key={mk.id}
-                    transform={`translate(${mk.x}, ${mk.y})`}
-                    style={{ cursor: 'pointer' }}
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      onSelectMarkerId(mk.id);
-                      dragRef.current = {
-                        mode: 'marker',
-                        marker: mk,
-                        startX: e.clientX,
-                        startY: e.clientY,
-                        origX: mk.x,
-                        origY: mk.y
-                      };
-                    }}
-                  >
-                    {isSelected && (
-                      <circle
-                        r={r + 10}
-                        fill="none"
-                        stroke={mk.color}
-                        strokeWidth="1.8"
-                        strokeDasharray="4 3"
-                      />
-                    )}
-                    <circle
-                      r={r + 3}
-                      fill={mk.color}
-                      opacity={isSelected ? 0.34 : 0.18}
-                    />
-                    {mk.kind === 'portal' || mk.kind === 'mystery' ? (
-                      <rect
-                        x={-r * 0.72}
-                        y={-r * 0.72}
-                        width={r * 1.44}
-                        height={r * 1.44}
-                        transform="rotate(45)"
-                        fill="var(--bg-surface)"
-                        stroke={mk.color}
-                        strokeWidth="2.4"
-                      />
-                    ) : (
-                      <circle
-                        r={r}
-                        fill="var(--bg-surface)"
-                        stroke={mk.color}
-                        strokeWidth={isSelected ? 3 : 2.2}
-                      />
-                    )}
-                    <circle r={3.2} fill={mk.color} />
-
-                    {showLabels && (
-                      <g transform={`translate(0, ${r + 17})`} style={{ pointerEvents: 'none' }}>
-                        <text
-                          textAnchor="middle"
-                          fill="#0b0f17"
-                          stroke="#0b0f17"
-                          strokeWidth="4"
-                          fontSize="12"
-                          fontWeight="600"
-                          opacity="0.82"
-                        >
-                          {mk.name.split('（')[0]}
-                        </text>
-                        <text
-                          textAnchor="middle"
-                          fill="#f4ede0"
-                          fontSize="12"
-                          fontWeight="600"
-                        >
-                          {mk.name.split('（')[0]}
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
-
-              {/* 指南针玫瑰 */}
-              <g transform="translate(1135, 70)" opacity="0.65" style={{ pointerEvents: 'none' }}>
-                <circle r="24" fill="none" stroke="rgba(212,168,83,0.45)" strokeWidth="1" />
-                <path d="M 0 -20 L 5 0 L 0 20 L -5 0 Z" fill="rgba(212,168,83,0.42)" />
-                <text y="-28" textAnchor="middle" fill="#d4a853" fontSize="10" fontWeight="700">
-                  N
-                </text>
               </g>
-            </g>
-          </svg>
-        </div>
-
-        {/* 右侧地图情报与标绘面板 */}
-        <aside className="inspector-pane">
-          <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 10.5, letterSpacing: '0.16em', color: 'var(--accent-gold)' }}>
-              {currentMap.subtitle}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-serif)', margin: '3px 0 6px', fontSize: 19 }}>
-              {currentMap.name}
-            </h2>
-            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-              {currentMap.description}
-            </p>
+            </svg>
           </div>
 
-          <div className="divider" />
+          {/* 右侧地图考据档案与标绘面板 */}
+          <aside className="inspector-pane">
+            <div>
+              <div
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 10.5,
+                  letterSpacing: '0.16em',
+                  color: 'var(--accent-gold)'
+                }}
+              >
+                {currentMap.subtitle}
+              </div>
+              <h2 style={{ fontFamily: 'var(--font-serif)', margin: '3px 0 6px', fontSize: 19 }}>
+                {currentMap.name}
+              </h2>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 12.5,
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.7
+                }}
+              >
+                {currentMap.description}
+              </p>
+            </div>
 
-          {/* 新地标标绘表单 */}
-          {pendingCoord && (
-            <form className="form-grid" onSubmit={submitNewMarker}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ color: 'var(--accent-gold)' }}>
-                  新建地标（坐标 {pendingCoord.x}, {pendingCoord.y}）
-                </strong>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setPendingCoord(null)}
+            <div className="divider" />
+
+            {/* 新地标标绘表单 */}
+            {pendingCoord && (
+              <form className="form-grid" onSubmit={submitNewMarker}>
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                 >
-                  取消
-                </button>
-              </div>
-              <label className="form-label">
-                地标名称 *
-                <input
-                  className="input"
-                  required
-                  placeholder="例如：黑水绿洲 / 某处传送阵遗迹"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                />
-              </label>
-              <label className="form-label">
-                副标题
-                <input
-                  className="input"
-                  placeholder="例如：中立商队补给点"
-                  value={newSubtitle}
-                  onChange={(e) => setNewSubtitle(e.target.value)}
-                />
-              </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 84px', gap: 8 }}>
-                <label className="form-label">
-                  地标类别
-                  <select
-                    className="select"
-                    value={newKind}
-                    onChange={(e) => setNewKind(e.target.value as MapMarker['kind'])}
-                  >
-                    {(Object.keys(MARKER_KIND_LABELS) as MapMarker['kind'][]).map((k) => (
-                      <option key={k} value={k}>
-                        {MARKER_KIND_LABELS[k]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="form-label">
-                  色标
-                  <input
-                    className="input"
-                    type="color"
-                    style={{ height: 35, padding: 3 }}
-                    value={newColor}
-                    onChange={(e) => setNewColor(e.target.value)}
-                  />
-                </label>
-              </div>
-              <label className="form-label">
-                情报与风土说明
-                <textarea
-                  className="textarea"
-                  value={newSummary}
-                  onChange={(e) => setNewSummary(e.target.value)}
-                />
-              </label>
-              <button type="submit" className="btn btn-primary">
-                <MapPin size={14} /> 确认放置地标
-              </button>
-              <div className="divider" />
-            </form>
-          )}
-
-          {selectedMarker ? (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="chip" style={{ color: selectedMarker.color, borderColor: selectedMarker.color }}>
-                  {MARKER_KIND_LABELS[selectedMarker.kind]}
-                </span>
-                {selectedMarker.id.startsWith('mk-custom-') && (
+                  <strong style={{ color: 'var(--accent-gold)' }}>
+                    新建地标（坐标 {pendingCoord.x}, {pendingCoord.y}）
+                  </strong>
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
-                    style={{ color: '#E06C75' }}
-                    onClick={() => {
-                      onDeleteMarker(currentMap.id, selectedMarker.id);
-                      onSelectMarkerId(null);
-                    }}
+                    onClick={() => setPendingCoord(null)}
                   >
-                    <Trash2 size={13} /> 删除
+                    取消
                   </button>
-                )}
-              </div>
+                </div>
+                <label className="form-label">
+                  地标名称 *
+                  <input
+                    className="input"
+                    required
+                    placeholder="例如：黑水绿洲 / 某处传送阵遗迹"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                  />
+                </label>
+                <label className="form-label">
+                  副标题
+                  <input
+                    className="input"
+                    placeholder="例如：中立商队补给点"
+                    value={newSubtitle}
+                    onChange={(e) => setNewSubtitle(e.target.value)}
+                  />
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 84px', gap: 8 }}>
+                  <label className="form-label">
+                    地标类别
+                    <select
+                      className="select"
+                      value={newKind}
+                      onChange={(e) => setNewKind(e.target.value as MapMarker['kind'])}
+                    >
+                      {(Object.keys(MARKER_KIND_LABELS) as MapMarker['kind'][]).map((k) => (
+                        <option key={k} value={k}>
+                          {MARKER_KIND_LABELS[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="form-label">
+                    色标
+                    <input
+                      className="input"
+                      type="color"
+                      style={{ height: 35, padding: 3 }}
+                      value={newColor}
+                      onChange={(e) => setNewColor(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <label className="form-label">
+                  情报与风土说明
+                  <textarea
+                    className="textarea"
+                    value={newSummary}
+                    onChange={(e) => setNewSummary(e.target.value)}
+                  />
+                </label>
+                <button type="submit" className="btn btn-primary">
+                  <MapPin size={14} /> 确认放置地标
+                </button>
+                <div className="divider" />
+              </form>
+            )}
 
-              <div>
-                {selectedMarker.westernName && (
-                  <div
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: 11,
-                      letterSpacing: '0.14em',
-                      color: selectedMarker.color
-                    }}
+            {selectedMarker ? (
+              <>
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
+                  <span
+                    className="chip"
+                    style={{ color: selectedMarker.color, borderColor: selectedMarker.color }}
                   >
-                    {selectedMarker.westernName}
-                  </div>
-                )}
-                <h3 style={{ fontFamily: 'var(--font-serif)', margin: '4px 0 2px', fontSize: 20 }}>
-                  {selectedMarker.name}
-                </h3>
-                {selectedMarker.subtitle && (
-                  <div style={{ fontSize: 12.5, color: 'var(--accent-gold)' }}>
-                    {selectedMarker.subtitle}
-                  </div>
-                )}
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                  坐标：({selectedMarker.x}, {selectedMarker.y}) · 可直接拖曳微调
-                </div>
-              </div>
-
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.8 }}>
-                {selectedMarker.details}
-              </p>
-
-              {/* 跨地图传送快捷按钮 */}
-              {selectedMarker.id === 'mk-eosara-gate' && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => {
-                    onSelectMapId('map-eosara');
-                    onSelectMarkerId(null);
-                  }}
-                >
-                  深入《生朝漠》九大板块战略沙盘 →
-                </button>
-              )}
-              {selectedMarker.id === 'mk-academy' && (
-                <button
-                  type="button"
-                  className="btn btn-phase"
-                  onClick={() => {
-                    onSelectMapId('map-academy');
-                    onSelectMarkerId(null);
-                  }}
-                >
-                  进入《学院城 Scholaria》校区与实验疆域图 →
-                </button>
-              )}
-              {selectedMarker.id === 'mk-dark-stairs' && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => {
-                    onSelectMapId('map-world-back');
-                    onSelectMarkerId('mk-back-stairs');
-                  }}
-                >
-                  沿暗阶穿刺地壳 → 翻转至大地背面
-                </button>
-              )}
-              {selectedMarker.id === 'mk-back-stairs' && (
-                <button
-                  type="button"
-                  className="btn btn-phase"
-                  onClick={() => {
-                    onSelectMapId('map-world-front');
-                    onSelectMarkerId('mk-dark-stairs');
-                  }}
-                >
-                  沿暗阶重返表世界（暗墟）
-                </button>
-              )}
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {selectedMarker.tags.map((t) => (
-                  <span key={t} className="chip">
-                    #{t}
+                    {MARKER_KIND_LABELS[selectedMarker.kind]}
                   </span>
-                ))}
-              </div>
-
-              {(selectedMarker.relatedLoreIds?.length ||
-                selectedMarker.relatedCharacterIds?.length) ? (
-                <div>
-                  <div className="aside-block-title">关联档案直达</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {selectedMarker.relatedLoreIds?.map((lid) => {
-                      const lore = dataset.loreEntries.find((l) => l.id === lid);
-                      if (!lore) return null;
-                      return (
-                        <button
-                          key={lid}
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => onSelectEntity({ kind: 'lore', id: lid })}
-                        >
-                          <BookOpen size={12} color="var(--accent-phase)" /> {lore.title.slice(0, 10)}
-                        </button>
-                      );
-                    })}
-                    {selectedMarker.relatedCharacterIds?.map((cid) => {
-                      const ch = dataset.characters.find((c) => c.id === cid);
-                      if (!ch) return null;
-                      return (
-                        <button
-                          key={cid}
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => onSelectEntity({ kind: 'character', id: cid })}
-                        >
-                          <Users size={12} color="var(--accent-gold)" /> {ch.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <div>
-              <div className="aside-block-title">
-                本图全部地标（{currentMap.markers.length}）
-              </div>
-              {currentMap.markers.length === 0 ? (
-                <div style={{ fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.7 }}>
-                  <Compass size={22} color="var(--accent-gold)" style={{ marginBottom: 6 }} />
-                  <div>这是一张全新的空白沙盘，点击上方「导入底图」上传手绘地图或点击「标绘新地标」放置城邦与事件点。</div>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {currentMap.markers.map((mk) => (
+                  {selectedMarker.id.startsWith('mk-custom-') && !IS_PUBLIC_SITE && (
                     <button
-                      key={mk.id}
                       type="button"
-                      onClick={() => onSelectMarkerId(mk.id)}
-                      style={{
-                        textAlign: 'left',
-                        padding: '9px 11px',
-                        borderRadius: 0,
-                        background: 'var(--bg-surface-2)',
-                        border: '1px solid var(--border-subtle)',
-                        cursor: 'pointer'
+                      className="btn btn-ghost btn-sm"
+                      style={{ color: '#E06C75' }}
+                      onClick={() => {
+                        onDeleteMarker(currentMap.id, selectedMarker.id);
+                        onSelectMarkerId(null);
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                        <span className="legend-dot" style={{ background: mk.color }} />
-                        <strong style={{ fontSize: 13 }}>{mk.name}</strong>
-                      </div>
-                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                        {mk.summary}
-                      </div>
+                      <Trash2 size={13} /> 删除
                     </button>
-                  ))}
+                  )}
                 </div>
-              )}
 
-              {currentMap.routes.length > 0 && (
-                <div style={{ marginTop: 16 }}>
-                  <div className="aside-block-title">路线与轨迹图例</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {currentMap.routes.map((rt) => (
-                      <div
-                        key={rt.id}
-                        style={{
-                          padding: '8px 10px',
-                          borderRadius: 0,
-                          background: 'var(--bg-surface-2)',
-                          borderLeft: `3px solid ${rt.color}`,
-                          fontSize: 12
-                        }}
-                      >
-                        <strong>{rt.name}</strong>
-                        <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>{rt.description}</div>
-                      </div>
-                    ))}
+                <div>
+                  {selectedMarker.westernName && (
+                    <div
+                      style={{
+                        fontFamily: 'var(--font-display)',
+                        fontSize: 11,
+                        letterSpacing: '0.14em',
+                        color: selectedMarker.color
+                      }}
+                    >
+                      {selectedMarker.westernName}
+                    </div>
+                  )}
+                  <h3 style={{ fontFamily: 'var(--font-serif)', margin: '4px 0 2px', fontSize: 20 }}>
+                    {selectedMarker.name}
+                  </h3>
+                  {selectedMarker.subtitle && (
+                    <div style={{ fontSize: 12.5, color: 'var(--accent-gold)' }}>
+                      {selectedMarker.subtitle}
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 11,
+                      color: 'var(--text-muted)',
+                      marginTop: 4
+                    }}
+                  >
+                    经纬坐标：({selectedMarker.x}, {selectedMarker.y})
+                    {!IS_PUBLIC_SITE && ' · 可直接拖曳微调'}
                   </div>
                 </div>
-              )}
-            </div>
-          )}
-        </aside>
-      </div>
+
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 13,
+                    color: 'var(--text-secondary)',
+                    lineHeight: 1.8
+                  }}
+                >
+                  {selectedMarker.details}
+                </p>
+
+                {/* 跨地图传送快捷按钮 */}
+                {selectedMarker.id === 'mk-eosara-gate' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => switchFlatMap('map-eosara')}
+                  >
+                    展开《生朝漠》九大板块手绘战略全图 →
+                  </button>
+                )}
+                {selectedMarker.id === 'mk-academy' && (
+                  <button
+                    type="button"
+                    className="btn btn-phase"
+                    onClick={() => switchFlatMap('map-academy')}
+                  >
+                    展开《学院城 Scholaria》校区与实验林手绘图 →
+                  </button>
+                )}
+                {selectedMarker.id === 'mk-dark-stairs' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => switchFlatMap('map-world-back', 'mk-back-stairs')}
+                  >
+                    沿暗阶穿刺地壳 → 翻转至大地背面暗域
+                  </button>
+                )}
+                {selectedMarker.id === 'mk-back-stairs' && (
+                  <button
+                    type="button"
+                    className="btn btn-phase"
+                    onClick={() => switchFlatMap('map-world-front', 'mk-dark-stairs')}
+                  >
+                    沿暗阶重返表世界（暗墟）
+                  </button>
+                )}
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {selectedMarker.tags.map((t) => (
+                    <span key={t} className="chip">
+                      #{t}
+                    </span>
+                  ))}
+                </div>
+
+                {selectedMarker.relatedLoreIds?.length ||
+                selectedMarker.relatedCharacterIds?.length ? (
+                  <div>
+                    <div className="aside-block-title">关联档案直达</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {selectedMarker.relatedLoreIds?.map((lid) => {
+                        const lore = dataset.loreEntries.find((l) => l.id === lid);
+                        if (!lore) return null;
+                        return (
+                          <button
+                            key={lid}
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => onSelectEntity({ kind: 'lore', id: lid })}
+                          >
+                            <BookOpen size={12} color="var(--accent-phase)" />{' '}
+                            {lore.title.slice(0, 10)}
+                          </button>
+                        );
+                      })}
+                      {selectedMarker.relatedCharacterIds?.map((cid) => {
+                        const ch = dataset.characters.find((c) => c.id === cid);
+                        if (!ch) return null;
+                        return (
+                          <button
+                            key={cid}
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => onSelectEntity({ kind: 'character', id: cid })}
+                          >
+                            <Users size={12} color="var(--accent-gold)" /> {ch.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <div>
+                <div className="aside-block-title">
+                  本图手绘地标索引（{currentMap.markers.length} · 点击放大定位）
+                </div>
+                {currentMap.markers.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.7 }}>
+                    <Compass size={22} color="var(--accent-gold)" style={{ marginBottom: 6 }} />
+                    <div>
+                      这是一张全新的空白古卷沙盘，点击上方「导入底图」上传手绘地图或点击「标绘新地标」放置城邦与事件点。
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {currentMap.markers.map((mk) => (
+                      <button
+                        key={mk.id}
+                        type="button"
+                        onClick={() => focusMarkerOnAtlas(mk)}
+                        onMouseEnter={() => setHoveredMarkerId(mk.id)}
+                        onMouseLeave={() => setHoveredMarkerId(null)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '9px 11px',
+                          borderRadius: 0,
+                          background: 'var(--bg-surface-2)',
+                          border: '1px solid var(--border-subtle)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                          <span className="legend-dot" style={{ background: mk.color }} />
+                          <strong style={{ fontSize: 13 }}>{mk.name}</strong>
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                          {mk.summary}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {currentMap.routes.length > 0 && (
+                  <div style={{ marginTop: 16 }}>
+                    <div className="aside-block-title">古图航线与洋流图例</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {currentMap.routes.map((rt) => (
+                        <div
+                          key={rt.id}
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: 0,
+                            background: 'var(--bg-surface-2)',
+                            borderLeft: `3px solid ${rt.color}`,
+                            fontSize: 12
+                          }}
+                        >
+                          <strong>{rt.name}</strong>
+                          <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>
+                            {rt.description}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
       )}
     </div>
   );
