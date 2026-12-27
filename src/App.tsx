@@ -36,6 +36,8 @@ import { CharacterGraphView } from './components/CharacterGraphView';
 import { WorldviewStudioView } from './components/WorldviewStudioView';
 import { InteractiveMapView } from './components/InteractiveMapView';
 import { ArchiveManagerView } from './components/ArchiveManagerView';
+import { DreamEggsProvider } from './components/DreamEggsContext';
+import { AtmosphereOverlays, TopAtmosphereBar } from './components/AtmosphereChrome';
 
 export const App: React.FC = () => {
   const [dataset, setDataset] = useState<ArchiveDataset>(() => loadSavedDataset());
@@ -261,103 +263,113 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="app-shell">
-      <Sidebar
-        activeView={activeView}
-        onSelectView={setActiveView}
-        dataset={visibleDataset}
-        theme={theme}
-        onToggleTheme={() =>
-          setTheme((t) => (t === 'observatory' ? 'parchment' : 'observatory'))
-        }
-        creatorMode={creatorMode}
-        onToggleCreatorMode={() => setCreatorMode((v) => !v)}
-        onOpenSearch={() => setSearchOpen(true)}
-      />
+    <DreamEggsProvider>
+      <div className="app-shell">
+        <Sidebar
+          activeView={activeView}
+          onSelectView={setActiveView}
+          dataset={visibleDataset}
+          theme={theme}
+          onToggleTheme={() =>
+            setTheme((t) => (t === 'observatory' ? 'eosara-paper' : 'observatory'))
+          }
+          creatorMode={creatorMode}
+          onToggleCreatorMode={() => setCreatorMode((v) => !v)}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
 
-      <main className="main-stage">
-        {activeView === 'overview' && (
-          <OverviewDashboard
-            dataset={visibleDataset}
-            onNavigateView={setActiveView}
-            onSelectEntity={navigateToEntity}
-          />
-        )}
+        <div className="main-column">
+          <TopAtmosphereBar theme={theme} onSelectTheme={setTheme} />
 
-        {activeView === 'lore' && (
-          <LoreCodexView
-            dataset={visibleDataset}
-            selectedLoreId={selectedLoreId}
-            onSelectLoreId={setSelectedLoreId}
-            onSelectEntity={(ref) => setQuickEntity(ref)}
-            onUpsertLore={handleUpsertLore}
-            onDeleteLore={handleDeleteLore}
-          />
-        )}
+          <main className="main-stage">
+            {activeView === 'overview' && (
+              <OverviewDashboard
+                dataset={visibleDataset}
+                theme={theme}
+                onSelectTheme={setTheme}
+                onNavigateView={setActiveView}
+                onSelectEntity={navigateToEntity}
+              />
+            )}
 
-        {activeView === 'characters' && (
-          <CharacterGraphView
-            dataset={visibleDataset}
-            creatorMode={creatorMode}
-            selectedCharacterId={selectedCharacterId}
-            onSelectCharacterId={setSelectedCharacterId}
-            onSelectEntity={navigateToEntity}
-            onAddCharacter={handleAddCharacter}
-            onAddRelation={handleAddRelation}
-            onDeleteRelation={handleDeleteRelation}
-          />
-        )}
+            {activeView === 'lore' && (
+              <LoreCodexView
+                dataset={visibleDataset}
+                selectedLoreId={selectedLoreId}
+                onSelectLoreId={setSelectedLoreId}
+                onSelectEntity={(ref) => setQuickEntity(ref)}
+                onUpsertLore={handleUpsertLore}
+                onDeleteLore={handleDeleteLore}
+              />
+            )}
 
-        {activeView === 'worldview' && (
-          <WorldviewStudioView
-            dataset={visibleDataset}
-            creatorMode={creatorMode}
-            onSelectEntity={navigateToEntity}
-            onAddTimelineEvent={handleAddTimelineEvent}
-            onAddCustomModule={handleAddCustomModule}
-            onDeleteCustomModule={handleDeleteCustomModule}
-          />
-        )}
+            {activeView === 'characters' && (
+              <CharacterGraphView
+                dataset={visibleDataset}
+                creatorMode={creatorMode}
+                selectedCharacterId={selectedCharacterId}
+                onSelectCharacterId={setSelectedCharacterId}
+                onSelectEntity={navigateToEntity}
+                onAddCharacter={handleAddCharacter}
+                onAddRelation={handleAddRelation}
+                onDeleteRelation={handleDeleteRelation}
+              />
+            )}
 
-        {activeView === 'maps' && (
-          <InteractiveMapView
-            dataset={visibleDataset}
-            activeMapId={activeMapId}
-            selectedMarkerId={selectedMarkerId}
-            onSelectMapId={setActiveMapId}
-            onSelectMarkerId={setSelectedMarkerId}
-            onSelectEntity={navigateToEntity}
-            onUpsertMarker={handleUpsertMarker}
-            onDeleteMarker={handleDeleteMarker}
-            onUpdateMapBaseImage={handleUpdateMapBaseImage}
-            onAddMapLayer={handleAddMapLayer}
-          />
-        )}
+            {activeView === 'worldview' && (
+              <WorldviewStudioView
+                dataset={visibleDataset}
+                creatorMode={creatorMode}
+                onSelectEntity={navigateToEntity}
+                onAddTimelineEvent={handleAddTimelineEvent}
+                onAddCustomModule={handleAddCustomModule}
+                onDeleteCustomModule={handleDeleteCustomModule}
+              />
+            )}
 
-        {!IS_PUBLIC_SITE && activeView === 'studio' && (
-          <ArchiveManagerView
-            dataset={dataset}
-            onImportMarkdownAsLore={handleImportMarkdownAsLore}
-            onImportFullJson={(data) => setDataset(data)}
-            onResetToSource={handleResetToSource}
-          />
-        )}
-      </main>
+            {activeView === 'maps' && (
+              <InteractiveMapView
+                dataset={visibleDataset}
+                activeMapId={activeMapId}
+                selectedMarkerId={selectedMarkerId}
+                onSelectMapId={setActiveMapId}
+                onSelectMarkerId={setSelectedMarkerId}
+                onSelectEntity={navigateToEntity}
+                onUpsertMarker={handleUpsertMarker}
+                onDeleteMarker={handleDeleteMarker}
+                onUpdateMapBaseImage={handleUpdateMapBaseImage}
+                onAddMapLayer={handleAddMapLayer}
+              />
+            )}
 
-      <GlobalSearchModal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        dataset={visibleDataset}
-        onNavigateEntity={navigateToEntity}
-      />
+            {!IS_PUBLIC_SITE && activeView === 'studio' && (
+              <ArchiveManagerView
+                dataset={dataset}
+                onImportMarkdownAsLore={handleImportMarkdownAsLore}
+                onImportFullJson={(data) => setDataset(data)}
+                onResetToSource={handleResetToSource}
+              />
+            )}
+          </main>
+        </div>
 
-      <EntityQuickDrawer
-        entity={quickEntity}
-        dataset={visibleDataset}
-        onClose={() => setQuickEntity(null)}
-        onJumpToView={navigateToEntity}
-      />
-    </div>
+        <GlobalSearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          dataset={visibleDataset}
+          onNavigateEntity={navigateToEntity}
+        />
+
+        <EntityQuickDrawer
+          entity={quickEntity}
+          dataset={visibleDataset}
+          onClose={() => setQuickEntity(null)}
+          onJumpToView={navigateToEntity}
+        />
+
+        <AtmosphereOverlays />
+      </div>
+    </DreamEggsProvider>
   );
 };
 

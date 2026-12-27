@@ -28,6 +28,7 @@ import {
   RELATION_TYPE_META
 } from '../data/characters';
 import { IS_PUBLIC_SITE } from '../config/siteMode';
+import { useDreamEggs } from './DreamEggsContext';
 
 interface CharacterGraphViewProps {
   dataset: ArchiveDataset;
@@ -159,6 +160,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   onAddRelation,
   onDeleteRelation
 }) => {
+  const { reportCharacterPoke } = useDreamEggs();
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('curated');
   const [volumeFilter, setVolumeFilter] = useState<CharacterVolume | 'all'>('all');
   const [groupFilter, setGroupFilter] = useState<CharacterGroup | 'all'>('all');
@@ -727,6 +729,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                       e.stopPropagation();
                       onSelectCharacterId(char.id);
                       setSelectedRelId(null);
+                      reportCharacterPoke(char.id, char.name);
                       dragStateRef.current = {
                         mode: 'node',
                         id: char.id,

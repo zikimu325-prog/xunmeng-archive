@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, MapPin, Search, Shield, Users, X } from 'lucide-react';
 import type { ArchiveDataset, QuickEntityRef } from '../types/world';
+import { useDreamEggs } from './DreamEggsContext';
 
 interface GlobalSearchModalProps {
   open: boolean;
@@ -25,6 +26,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const { dreamLevel, triggerSearchCodeWord } = useDreamEggs();
 
   useEffect(() => {
     if (open) {
@@ -126,9 +128,21 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             ref={inputRef}
             className="input"
             style={{ border: 'none', background: 'transparent', padding: 0, fontSize: 15 }}
-            placeholder="搜索设定词条、人物（如 林希 / 爱德琳）、势力或地标（如 游沙城 / 暗阶）..."
+            placeholder={
+              dreamLevel >= 2
+                ? '搜索并不存在的东西……'
+                : dreamLevel === 1
+                ? '搜索你记得的东西……'
+                : '搜索设定词条、人物（如 林希 / 爱德琳）、势力或地标（如 游沙城 / 暗阶）...'
+            }
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setQuery(val);
+              if (triggerSearchCodeWord(val)) {
+                onClose();
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') onClose();
               if (e.key === 'Enter' && hits[0]) {

@@ -9,7 +9,64 @@ const STORAGE_KEY = 'xunmeng-archive-dataset-v2';
 const THEME_KEY = 'xunmeng-archive-theme-v1';
 const CREATOR_MODE_KEY = 'xunmeng-archive-creator-mode-v1';
 
-export type ThemeMode = 'observatory' | 'parchment';
+export type ThemeMode =
+  | 'observatory'
+  | 'eosara-paper'
+  | 'eosara-ink'
+  | 'eosara-sand'
+  | 'parchment';
+
+export interface ThemeOptionMeta {
+  id: ThemeMode;
+  shortLabel: string;
+  label: string;
+  swatchBg: string;
+  swatchAccent: string;
+  isDark: boolean;
+}
+
+export const THEME_OPTIONS: ThemeOptionMeta[] = [
+  {
+    id: 'observatory',
+    shortLabel: '黑曜石结构红',
+    label: 'MONOLITH · 黑曜石结构红',
+    swatchBg: '#08090c',
+    swatchAccent: '#e63928',
+    isDark: true
+  },
+  {
+    id: 'eosara-paper',
+    shortLabel: '生朝漠暖纸',
+    label: 'EOSARA · 生朝漠暖纸厚涂',
+    swatchBg: '#efeae0',
+    swatchAccent: '#b4472b',
+    isDark: false
+  },
+  {
+    id: 'eosara-ink',
+    shortLabel: '生朝漠焦墨',
+    label: 'EOSARA · 焦土深墨',
+    swatchBg: '#15120f',
+    swatchAccent: '#d9793f',
+    isDark: true
+  },
+  {
+    id: 'eosara-sand',
+    shortLabel: '暖沙手卷',
+    label: 'EOSARA · 暖沙手卷',
+    swatchBg: '#e9dfcc',
+    swatchAccent: '#a23d22',
+    isDark: false
+  },
+  {
+    id: 'parchment',
+    shortLabel: '瑞士策展白',
+    label: 'SWISS · 瑞士策展白',
+    swatchBg: '#f4f3ee',
+    swatchAccent: '#d92b1c',
+    isDark: false
+  }
+];
 
 export function loadSavedDataset(): ArchiveDataset {
   if (IS_PUBLIC_SITE) {
@@ -88,7 +145,15 @@ export function clearSavedDataset(): void {
 export function loadThemeMode(): ThemeMode {
   try {
     const val = localStorage.getItem(THEME_KEY);
-    if (val === 'parchment' || val === 'observatory') return val;
+    if (
+      val === 'observatory' ||
+      val === 'eosara-paper' ||
+      val === 'eosara-ink' ||
+      val === 'eosara-sand' ||
+      val === 'parchment'
+    ) {
+      return val;
+    }
   } catch {
     // ignore
   }

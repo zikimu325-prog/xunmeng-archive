@@ -13,8 +13,9 @@ import {
   Sun
 } from 'lucide-react';
 import type { ArchiveDataset, ViewId } from '../types/world';
-import type { ThemeMode } from '../utils/storage';
+import { THEME_OPTIONS, type ThemeMode } from '../utils/storage';
 import { IS_PUBLIC_SITE } from '../config/siteMode';
+import { useDreamEggs } from './DreamEggsContext';
 
 interface SidebarProps {
   activeView: ViewId;
@@ -37,6 +38,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCreatorMode,
   onOpenSearch
 }) => {
+  const { dreamLevel } = useDreamEggs();
+  const currentThemeMeta = THEME_OPTIONS.find((t) => t.id === theme) ?? THEME_OPTIONS[0];
   const totalMarkers = dataset.maps.reduce((sum, m) => sum + m.markers.length, 0);
 
   const navItems: Array<{
@@ -112,14 +115,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             V{dataset.version}
           </span>
         </h1>
-        <div className="brand-sub">STRUCTURAL WORLD ARCHIVE · ATLAS</div>
+        <div className="brand-sub">
+          {dreamLevel >= 1
+            ? 'MEMORY ECHO · UNRELIABLE ARCHIVE'
+            : 'STRUCTURAL WORLD ARCHIVE · ATLAS'}
+        </div>
       </div>
 
       <div className="nav-search-wrap">
         <button type="button" className="nav-search-trigger" onClick={onOpenSearch}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
             <Search size={13} />
-            检索设定 / 人物 / 代号
+            {dreamLevel >= 2 ? '搜索并不存在的东西' : '检索设定 / 人物 / 代号'}
           </span>
           <span className="kbd-badge">CTRL+K</span>
         </button>
@@ -127,21 +134,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="nav-section-label">MODULES // 核心档案</div>
       <nav className="nav-list">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`nav-item ${activeView === item.id ? 'active' : ''}`}
-            onClick={() => onSelectView(item.id)}
-          >
-            <span className="nav-item-left">
-              <span className="nav-index">{item.index}</span>
-              {item.icon}
-              <span>{item.label}</span>
-            </span>
-            {item.count !== undefined && <span className="nav-count">{item.count}</span>}
-          </button>
-        ))}
+        {navItems.map((item, idx) => {
+          const isLast = idx === navItems.length - 1;
+          const displayLabel = dreamLevel >= 2 && isLast ? '遗忘室' : item.label;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-item ${activeView === item.id ? 'active' : ''}`}
+              onClick={() => onSelectView(item.id)}
+            >
+              <span className="nav-item-left">
+                <span className="nav-index">{item.index}</span>
+                {item.icon}
+                <span>{displayLabel}</span>
+              </span>
+              {item.count !== undefined && <span className="nav-count">{item.count}</span>}
+            </button>
+          );
+        })}
       </nav>
 
       <div className="sidebar-footer">
@@ -164,10 +175,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
 
-        <button type="button" className="theme-toggle-btn" onClick={onToggleTheme}>
+        <button
+          type="button"
+          className="theme-toggle-btn"
+          onClick={onToggleTheme}
+          title="在黑曜石结构红与生朝漠暖纸厚涂之间一键切换（顶栏可选全部 5 套皮肤）"
+        >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {theme === 'observatory' ? <Sun size={13} /> : <Moon size={13} />}
-            {theme === 'observatory' ? 'SWISS PAPER 亮色' : 'MONOLITH 暗黑'}
+            {currentThemeMeta.isDark ? <Sun size={13} /> : <Moon size={13} />}
+            {theme === 'observatory' ? '切换：生朝漠暖纸' : '切回：黑曜石结构红'}
           </span>
           <span>⇄</span>
         </button>

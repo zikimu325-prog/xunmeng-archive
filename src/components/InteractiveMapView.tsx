@@ -1,10 +1,11 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRightLeft,
   BookOpen,
   CloudFog,
   Compass,
   Eye,
+  Globe2,
   Grid,
   ImagePlus,
   Layers,
@@ -24,6 +25,7 @@ import type {
   WorldMapLayer
 } from '../types/world';
 import { IS_PUBLIC_SITE } from '../config/siteMode';
+import { OblateGlobeView } from './OblateGlobeView';
 
 interface InteractiveMapViewProps {
   dataset: ArchiveDataset;
@@ -64,6 +66,17 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
 }) => {
   const currentMap =
     dataset.maps.find((m) => m.id === activeMapId) ?? dataset.maps[0];
+
+  // 舆图视图模式：3D 可旋转扁球体世界蛋 ⇄ 4 层可编辑 2D 平面图
+  const [atlasMode, setAtlasMode] = useState<'globe' | 'flat'>(() =>
+    selectedMarkerId ? 'flat' : 'globe'
+  );
+
+  useEffect(() => {
+    if (selectedMarkerId) {
+      setAtlasMode('flat');
+    }
+  }, [selectedMarkerId]);
 
   // 图层开关
   const [showZones, setShowZones] = useState(true);
@@ -243,12 +256,22 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
           <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16 }}>多层交互地图</strong>
 
           <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${atlasMode === 'globe' ? 'btn-primary' : ''}`}
+              onClick={() => setAtlasMode('globe')}
+            >
+              <Globe2 size={13} /> 3D 扁球体世界蛋
+            </button>
             {dataset.maps.map((m) => (
               <button
                 key={m.id}
                 type="button"
-                className={`btn btn-sm ${currentMap.id === m.id ? 'btn-primary' : ''}`}
+                className={`btn btn-sm ${
+                  atlasMode === 'flat' && currentMap.id === m.id ? 'btn-primary' : ''
+                }`}
                 onClick={() => {
+                  setAtlasMode('flat');
                   onSelectMapId(m.id);
                   onSelectMarkerId(null);
                   setZoom(1);
@@ -262,7 +285,10 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => setShowNewMapModal((v) => !v)}
+                onClick={() => {
+                  setAtlasMode('flat');
+                  setShowNewMapModal((v) => !v);
+                }}
                 title="新建子地图/城邦2D沙盘"
               >
                 <Plus size={13} /> 新建地图层
@@ -272,7 +298,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
         </div>
 
         <div className="toolbar-group">
-          {currentMap.id === 'map-world-front' && (
+          {atlasMode === 'flat' && currentMap.id === 'map-world-front' && (
             <button
               type="button"
               className="btn btn-sm"
@@ -282,7 +308,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
               <ArrowRightLeft size={13} /> 翻转大地背面
             </button>
           )}
-          {currentMap.id === 'map-world-back' && (
+          {atlasMode === 'flat' && currentMap.id === 'map-world-back' && (
             <button
               type="button"
               className="btn btn-sm btn-phase"
@@ -292,7 +318,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
             </button>
           )}
 
-          {!IS_PUBLIC_SITE && (
+          {atlasMode === 'flat' && !IS_PUBLIC_SITE && (
             <>
               <button
                 type="button"
@@ -367,7 +393,21 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
         </form>
       )}
 
-      {/* 地图主体 + 右侧情报栏 */}
+      {/* 3D 扁球体世界蛋模式 ⇄ 2D 可编辑平面沙盘 */}
+      {atlasMode === 'globe' ? (
+        <div style={{ flex: 1, overflowY: 'auto' }}>
+          <OblateGlobeView
+            onOpenFlatMap={(mapId) => {
+              onSelectMapId(mapId);
+              onSelectMarkerId(null);
+              setAtlasMode('flat');
+              setZoom(1);
+              setPan({ x: 0, y: 0 });
+            }}
+            onSelectEntity={onSelectEntity}
+          />
+        </div>
+      ) : (
       <div className="workspace-split">
         <div className="canvas-stage" style={{ background: bgGradientStyle }}>
           {/* 左上角图层开关控制面板 */}
@@ -1038,6 +1078,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
           )}
         </aside>
       </div>
+      )}
     </div>
   );
 };

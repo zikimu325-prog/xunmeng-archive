@@ -49,9 +49,133 @@
   --radius-sm: 0px;
   --radius-md: 2px;
   --radius-lg: 2px;
+  --grain-opacity: 0.14;
+  --dream: 0;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================================
+   EOSARA PAPER // 生朝漠厚涂暖纸（继承自 shengzhaomo 纸本与油画典籍语言）
+   ============================================================================ */
+[data-theme='eosara-paper'] {
+  --bg-app: #efeae0;
+  --bg-sidebar: #e6dfd1;
+  --bg-surface: #f5f1e8;
+  --bg-surface-2: #e9e2d4;
+  --bg-elevated: #dbd1bf;
+  --bg-hover: rgba(23, 19, 15, 0.05);
+  --bg-active: rgba(180, 71, 43, 0.11);
+
+  --border-subtle: rgba(23, 19, 15, 0.14);
+  --border-medium: rgba(23, 19, 15, 0.3);
+  --border-strong: rgba(23, 19, 15, 0.82);
+
+  --text-primary: #17130f;
+  --text-secondary: #2e2722;
+  --text-muted: #7c7164;
+
+  --accent-signal: #b4472b;
+  --accent-signal-soft: rgba(180, 71, 43, 0.12);
+  --accent-gold: #c08a2e;
+  --accent-gold-soft: rgba(192, 138, 46, 0.14);
+  --accent-brass: #b08d57;
+  --accent-phase: #1f6f7a;
+  --accent-phase-soft: rgba(31, 111, 122, 0.12);
+  --accent-rust: #8f3520;
+  --accent-rust-soft: rgba(143, 53, 32, 0.13);
+  --accent-abyss: #6b3fa0;
+  --accent-abyss-soft: rgba(107, 63, 160, 0.12);
+  --accent-emerald: #1f5b4a;
+
+  --shadow-card: 0 1px 0 rgba(23, 19, 15, 0.06);
+  --shadow-modal: 0 24px 64px rgba(23, 19, 15, 0.24);
+  --font-display: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+  --grain-opacity: 0.42;
+}
+
+/* ============================================================================
+   EOSARA INK // 生朝漠焦土深墨（高对比暖炭油画夜卷）
+   ============================================================================ */
+[data-theme='eosara-ink'] {
+  --bg-app: #15120f;
+  --bg-sidebar: #1b1713;
+  --bg-surface: #1e1a15;
+  --bg-surface-2: #26211c;
+  --bg-elevated: #302922;
+  --bg-hover: rgba(237, 230, 216, 0.055);
+  --bg-active: rgba(217, 121, 63, 0.14);
+
+  --border-subtle: rgba(237, 230, 216, 0.14);
+  --border-medium: rgba(237, 230, 216, 0.32);
+  --border-strong: rgba(237, 230, 216, 0.72);
+
+  --text-primary: #ede6d8;
+  --text-secondary: #cfc5b3;
+  --text-muted: #8e8375;
+
+  --accent-signal: #d9793f;
+  --accent-signal-soft: rgba(217, 121, 63, 0.16);
+  --accent-gold: #d8a544;
+  --accent-gold-soft: rgba(216, 165, 68, 0.15);
+  --accent-brass: #c08a2e;
+  --accent-phase: #4f9aa8;
+  --accent-phase-soft: rgba(79, 154, 168, 0.15);
+  --accent-rust: #b4472b;
+  --accent-rust-soft: rgba(180, 71, 43, 0.16);
+  --accent-abyss: #9b6fd0;
+  --accent-abyss-soft: rgba(155, 111, 208, 0.16);
+  --accent-emerald: #4d9e80;
+
+  --shadow-card: none;
+  --shadow-modal: 0 28px 80px rgba(0, 0, 0, 0.8);
+  --font-display: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+  --grain-opacity: 0.24;
+}
+
+/* ============================================================================
+   EOSARA SAND // 生朝漠暖沙手卷（风化砂岩典籍质感）
+   ============================================================================ */
+[data-theme='eosara-sand'] {
+  --bg-app: #e9dfcc;
+  --bg-sidebar: #dfd3bc;
+  --bg-surface: #f0e8d8;
+  --bg-surface-2: #e3d7c0;
+  --bg-elevated: #d3c5aa;
+  --bg-hover: rgba(27, 22, 17, 0.055);
+  --bg-active: rgba(162, 61, 34, 0.12);
+
+  --border-subtle: rgba(27, 22, 17, 0.16);
+  --border-medium: rgba(27, 22, 17, 0.34);
+  --border-strong: rgba(27, 22, 17, 0.85);
+
+  --text-primary: #1b1611;
+  --text-secondary: #372e25;
+  --text-muted: #7d6f5d;
+
+  --accent-signal: #a23d22;
+  --accent-signal-soft: rgba(162, 61, 34, 0.13);
+  --accent-gold: #b47c24;
+  --accent-gold-soft: rgba(180, 124, 36, 0.15);
+  --accent-brass: #9b7a45;
+  --accent-phase: #1d646e;
+  --accent-phase-soft: rgba(29, 100, 110, 0.13);
+  --accent-rust: #8f3520;
+  --accent-rust-soft: rgba(143, 53, 32, 0.14);
+  --accent-abyss: #653b96;
+  --accent-abyss-soft: rgba(101, 59, 150, 0.13);
+  --accent-emerald: #265941;
+
+  --shadow-card: 0 1px 0 rgba(27, 22, 17, 0.08);
+  --shadow-modal: 0 24px 64px rgba(27, 22, 17, 0.25);
+  --font-display: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+  --grain-opacity: 0.48;
 }
 
 [data-theme='parchment'] {
+  --grain-opacity: 0.18;
   /* SWISS PAPER：美术馆策展白纸 × 1px 墨黑结构栅格 × 国际主义信号朱红 */
   --bg-app: #f4f3ee;
   --bg-sidebar: #ecebe4;
@@ -1408,5 +1532,646 @@ select {
     max-height: 40vh;
     border-left: none;
     border-top: 1px solid var(--border-subtle);
+  }
+}
+
+/* ============================================================================
+   FUSION LAYER // 生朝漠质感、梦质化感知系统、油画透镜、3D 扁球体与拾遗彩蛋
+   ============================================================================ */
+
+.svg-defs-hidden {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 纸张颗粒层（仅 pointer-events: none，不干扰交互） */
+.grain-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  pointer-events: none;
+  opacity: var(--grain-opacity, 0.18);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08  0 0 0 0 .06  0 0 0 0 .05  0 0 0 .32 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+[data-theme='observatory'] .grain-layer,
+[data-theme='eosara-ink'] .grain-layer {
+  mix-blend-mode: screen;
+}
+
+/* 梦质化全局薄纱 */
+.dream-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 64;
+  pointer-events: none;
+  opacity: calc(var(--dream, 0) * 0.92);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(107, 63, 160, 0.24), transparent 62%),
+    radial-gradient(100% 80% at 50% 100%, rgba(180, 71, 43, 0.22), transparent 60%);
+  mix-blend-mode: soft-light;
+  transition: opacity 0.55s var(--ease-expo);
+}
+
+/* 生朝漠皮肤去掉冷工程方格，改为温暖纸本肌理 */
+[data-theme='eosara-paper'] .app-shell,
+[data-theme='eosara-ink'] .app-shell,
+[data-theme='eosara-sand'] .app-shell {
+  background-image: none;
+}
+
+/* 顶部融合控制条（双风格快速切换 + 梦质化滑杆 + 拾遗徽章） */
+.main-column {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.main-column > .main-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: transform 0.9s cubic-bezier(0.7, 0, 0.2, 1), filter 0.45s ease;
+}
+
+.top-atmosphere-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 20px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 30;
+  flex-wrap: wrap;
+}
+
+.top-atmo-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.skin-pill-bar {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.skin-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.skin-pill-btn:last-child {
+  border-right: none;
+}
+
+.skin-pill-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.skin-pill-btn.active {
+  background: var(--text-primary);
+  color: var(--bg-app);
+  font-weight: 600;
+}
+
+.skin-swatch {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--border-medium);
+  display: inline-block;
+  flex: none;
+}
+
+/* 梦质化滑杆控件 */
+.dream-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.dream-control-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dream-control input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 96px;
+  height: 2px;
+  background: var(--border-medium);
+  outline: none;
+  cursor: ew-resize;
+}
+
+.dream-control input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-signal);
+  border: 1px solid var(--bg-surface);
+  transition: transform 0.2s var(--ease-expo);
+}
+
+.dream-control input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.35);
+}
+
+.dream-control input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-signal);
+  border: 1px solid var(--bg-surface);
+}
+
+.dream-control-out {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+/* 梦质化状态警示条 */
+.dream-alert-bar {
+  flex: none;
+  padding: 6px 20px;
+  background: var(--accent-signal);
+  color: #f5f1e8;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 梦质化只施加在滚动主画布 .main-stage 上，绝不施加在 body 上以免破坏 fixed 弹窗 */
+html[data-dream-level='1'] .main-stage {
+  filter: saturate(0.86) contrast(1.03);
+}
+html[data-dream-level='2'] .main-stage {
+  filter: saturate(0.64) contrast(1.08) hue-rotate(-6deg);
+}
+html[data-dream-level='3'] .main-stage {
+  filter: saturate(0.28) contrast(1.12) blur(1px);
+}
+
+html[data-dream-level='2'] .hero-title,
+html[data-dream-level='2'] h2,
+html[data-dream-level='2'] h3 {
+  letter-spacing: 0.04em;
+  text-shadow: 0.025em 0 0 rgba(180, 71, 43, 0.55), -0.025em 0 0 rgba(31, 111, 122, 0.5);
+}
+
+html[data-dream-level='2'] .grain-layer {
+  opacity: 0.58;
+}
+
+/* 镜相彩蛋：水平翻转世界背面 */
+html.is-mirror .main-stage {
+  transform: scaleX(-1);
+}
+
+/* 仅梦质化可见的残页批注块 */
+.dream-whisper {
+  display: none;
+  position: relative;
+  padding: 14px 18px;
+  margin-top: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent-abyss) 50%, transparent);
+  border-left: 3px solid var(--accent-abyss);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--accent-abyss) 11%, transparent),
+    transparent 75%
+  );
+  animation: dreamFadeIn 0.85s var(--ease-expo) both;
+}
+
+html[data-dream-level='1'] .dream-whisper[data-dream-min='1'],
+html[data-dream-level='2'] .dream-whisper[data-dream-min='1'],
+html[data-dream-level='3'] .dream-whisper[data-dream-min='1'],
+html[data-dream-level='2'] .dream-whisper[data-dream-min='2'],
+html[data-dream-level='3'] .dream-whisper[data-dream-min='2'] {
+  display: block;
+}
+
+@keyframes dreamFadeIn {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+.dream-whisper-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--accent-abyss);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+/* 梦质化 100% 接管屏 */
+.dream-takeover {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(107, 63, 160, 0.28), rgba(14, 11, 10, 0.96) 68%),
+    #0f0c0a;
+  color: #efeae0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  animation: dreamFadeIn 0.55s var(--ease-expo) both;
+}
+
+.dream-takeover-inner {
+  max-width: 520px;
+  border: 1px solid rgba(239, 234, 224, 0.24);
+  border-top: 3px solid #d9793f;
+  padding: 36px 32px;
+  background: rgba(21, 18, 15, 0.88);
+}
+
+.dream-takeover-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: #d9793f;
+  text-transform: uppercase;
+}
+
+.dream-takeover h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 900;
+  margin: 12px 0;
+  letter-spacing: 0.08em;
+}
+
+.dream-takeover p {
+  color: rgba(239, 234, 224, 0.82);
+  font-size: 14px;
+  line-height: 1.85;
+  margin: 0 0 22px;
+}
+
+.dream-purify-btn {
+  padding: 11px 24px;
+  background: #b4472b;
+  color: #f5f1e8;
+  border: 1px solid #d8a544;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.dream-purify-btn:hover {
+  background: #d9793f;
+  transform: translateY(-1px);
+}
+
+/* 拾遗彩蛋徽章 & 落沙画布 & Toast */
+.egg-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.egg-badge-btn:hover {
+  border-color: var(--accent-signal);
+  color: var(--text-primary);
+}
+
+.egg-badge-btn.is-full {
+  background: var(--accent-gold);
+  color: #17130f;
+  border-color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.egg-sand-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 155;
+  pointer-events: none;
+}
+
+.somni-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 170;
+  max-width: 420px;
+  padding: 12px 16px;
+  background: #17130f;
+  color: #f3ecdd;
+  border: 1px solid rgba(216, 165, 68, 0.55);
+  border-left: 3px solid #d9793f;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+  animation: dreamFadeIn 0.35s var(--ease-expo) both;
+}
+
+/* 命数溢出刻度抖动 */
+.phase-tick-jitter {
+  animation: eggJitter 0.9s var(--ease-expo);
+}
+
+@keyframes eggJitter {
+  0%, 100% { transform: none; }
+  15% { transform: translateY(-5px) rotate(-1.5deg); }
+  30% { transform: translateY(4px) rotate(1.5deg); }
+  45% { transform: translateY(-4px) rotate(-1deg); }
+  60% { transform: translateY(3px) rotate(1deg); }
+  80% { transform: translateY(-2px); }
+}
+
+/* 融合首屏油画巨幕（Impasto Hero Stage） */
+.fusion-hero-wrap {
+  position: relative;
+  border: 1px solid var(--border-subtle);
+  background: #120e0b;
+  color: #f3ecdd;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.85fr);
+  min-height: 368px;
+}
+
+.fusion-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.fusion-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(16, 12, 9, 0.9) 0%, rgba(16, 12, 9, 0.62) 52%, rgba(16, 12, 9, 0.86) 100%),
+    linear-gradient(180deg, rgba(16, 12, 9, 0.45) 0%, rgba(16, 12, 9, 0.25) 45%, rgba(16, 12, 9, 0.88) 100%);
+}
+
+.fusion-hero-left {
+  position: relative;
+  z-index: 2;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  border-right: 1px solid rgba(243, 236, 221, 0.16);
+}
+
+.fusion-hero-right {
+  position: relative;
+  z-index: 2;
+  padding: 18px 20px;
+  background: rgba(18, 14, 11, 0.72);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fusion-hero-stroke {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(243, 236, 221, 0.68);
+  line-height: 1.05;
+  margin-top: 2px;
+}
+
+.impasto-frame-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #16110d;
+}
+
+.impasto-frame-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.impasto-mode-bar {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: inline-flex;
+  border: 1px solid rgba(243, 236, 221, 0.3);
+  background: rgba(18, 14, 11, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.impasto-mode-btn {
+  padding: 4px 9px;
+  border: none;
+  border-right: 1px solid rgba(243, 236, 221, 0.2);
+  background: transparent;
+  color: rgba(243, 236, 221, 0.76);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.impasto-mode-btn:last-child {
+  border-right: none;
+}
+
+.impasto-mode-btn.active {
+  background: #b4472b;
+  color: #f5f1e8;
+  font-weight: 600;
+}
+
+/* 3D 扁球体世界蛋舆图工作台 */
+.globe-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+  gap: 16px;
+  min-height: 600px;
+}
+
+.globe-stage-card {
+  background: #120e0b;
+  color: #ede6d8;
+  border: 1px solid var(--border-medium);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.globe-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 460px;
+  background: radial-gradient(circle at 50% 48%, #211812 0%, #100c09 78%);
+}
+
+.globe-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.globe-canvas-wrap canvas:active {
+  cursor: grabbing;
+}
+
+.globe-era-strip {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(237, 230, 216, 0.16);
+  background: rgba(24, 19, 15, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.globe-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(237, 230, 216, 0.14);
+  background: rgba(20, 16, 13, 0.95);
+}
+
+.globe-layer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(237, 230, 216, 0.24);
+  background: transparent;
+  color: rgba(237, 230, 216, 0.62);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.globe-layer-btn.is-on {
+  border-color: #d8a544;
+  background: rgba(216, 165, 68, 0.14);
+  color: #f3ecdd;
+}
+
+.globe-layer-btn.is-measure {
+  border-color: #ff4788;
+  background: rgba(255, 71, 136, 0.18);
+  color: #ffdbe8;
+}
+
+/* 相力折叠 + 游沙城 + 阿罗城汇牌 */
+.fx-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ticker-row {
+  display: grid;
+  grid-template-columns: 92px 62px 110px 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.25s ease;
+}
+
+.ticker-row.is-crash {
+  background: rgba(192, 57, 43, 0.22);
+}
+
+@media (max-width: 1100px) {
+  .fusion-hero-wrap,
+  .globe-workspace,
+  .fx-lab-grid {
+    grid-template-columns: 1fr;
+  }
+  .fusion-hero-left {
+    border-right: none;
+    border-bottom: 1px solid rgba(243, 236, 221, 0.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-mirror .main-stage {
+    transform: none;
+  }
+  .phase-tick-jitter {
+    animation: none;
   }
 }

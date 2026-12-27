@@ -38,6 +38,10 @@ import {
 import { EOSARA_NAMING_POOLS, PLACE_NAME_DICTIONARY } from '../data/namingData';
 import { PROJECT_META } from '../data/projectMeta';
 import { IS_PUBLIC_SITE } from '../config/siteMode';
+import { useDreamEggs } from './DreamEggsContext';
+import { PhaseFoldCanvas } from './PhaseFoldCanvas';
+import { YoushaOrbitCanvas } from './YoushaOrbitCanvas';
+import { AroExchangeTicker } from './AroExchangeTicker';
 
 interface WorldviewStudioViewProps {
   dataset: ArchiveDataset;
@@ -68,6 +72,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
   const [activeTab, setActiveTab] = useState<WorldTab>('cosmology');
   const [eggSide, setEggSide] = useState<'front' | 'back'>('front');
   const [activePhaseRank, setActivePhaseRank] = useState(2);
+  const { reportPhaseTickClick, jitterPhaseRank } = useDreamEggs();
   const [factionFilter, setFactionFilter] = useState<Faction['orientation'] | 'all'>('all');
   const [timelineScope, setTimelineScope] = useState<'all' | 'world' | 'novel' | 'game'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -547,9 +552,11 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
         </div>
       )}
 
-      {/* 2. 五相法、命数、六大流派、大脑规则与科技碰撞 */}
+          {/* 2. 五相法、命数、六大流派、大脑规则与科技碰撞 */}
       {activeTab === 'power' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <PhaseFoldCanvas />
+
           <div className="panel panel-pad">
             <div style={{ marginBottom: 14 }}>
               <h2 style={{ fontFamily: 'var(--font-serif)', margin: 0, fontSize: 20 }}>
@@ -572,9 +579,14 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                 <button
                   key={tier.rank}
                   type="button"
-                  className={`phase-step ${activePhaseRank === tier.rank ? 'active' : ''}`}
+                  className={`phase-step ${activePhaseRank === tier.rank ? 'active' : ''} ${
+                    jitterPhaseRank === tier.rank ? 'phase-tick-jitter' : ''
+                  }`}
                   style={{ borderTop: `3px solid ${tier.color}`, padding: '11px 10px' }}
-                  onClick={() => setActivePhaseRank(tier.rank)}
+                  onClick={() => {
+                    setActivePhaseRank(tier.rank);
+                    reportPhaseTickClick(tier.rank);
+                  }}
                 >
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: tier.color }}>
                     {tier.rank === 0 ? 'BASE' : `TIER 0${tier.rank}`}
@@ -1111,6 +1123,11 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
       {/* 6. 独立游戏核心玩法 & 宣发文案 */}
       {activeTab === 'game' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+          <div className="fx-lab-grid">
+            <YoushaOrbitCanvas />
+            <AroExchangeTicker />
+          </div>
+
           <div>
             <h2 style={{ fontFamily: 'var(--font-serif)', margin: '0 0 12px', fontSize: 20 }}>
               《寻梦大地：生朝漠》六大核心玩法机制模块
