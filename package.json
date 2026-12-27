@@ -1,0 +1,25 @@
+{
+  "name": "xunmeng-archive",
+  "version": "0.3.0",
+  "private": true,
+  "description": "《寻梦大地》（SOMNITERRA）原创文学设定集、人物关系图谱与模块化世界观地图中枢",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:studio": "tsc -b && vite build",
+    "build:public": "node scripts/generate-public-data.mjs && tsc -b && node scripts/build-public.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

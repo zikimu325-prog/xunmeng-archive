@@ -1,0 +1,71 @@
+name: Deploy Somniterra Archive to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      site_mode:
+        description: "部署模式：studio（团队工作台）或 public（对外公开防剧透版）"
+        required: true
+        default: "public"
+        type: choice
+        options:
+          - public
+          - studio
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Archive (Studio or Public Sanitized)
+        env:
+          # 优先取手动触发选项 -> 仓库 Variables 中的 VITE_SITE_MODE -> 默认 public（防公开仓库意外泄密）
+          VITE_SITE_MODE: ${{ github.event.inputs.site_mode || vars.VITE_SITE_MODE || 'public' }}
+          VITE_TEAM_PASSCODE: ${{ secrets.VITE_TEAM_PASSCODE || '' }}
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || format('/{0}/', github.event.repository.name) }}
+        run: |
+          if [ "$VITE_SITE_MODE" = "public" ]; then
+            echo "Building PUBLIC sanitized archive (zero creator secrets)..."
+            npm run build:public
+          else
+            echo "Building TEAM STUDIO workspace..."
+            npm run build:studio
+          fi
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
