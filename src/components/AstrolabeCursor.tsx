@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { soundscape } from '../utils/soundscape';
 
 interface AstrolabeCursorProps {
   enabled: boolean;
@@ -44,7 +45,15 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
     let ox = -120;
     let oy = -120;
     let raf = 0;
+    let magneticEl: HTMLElement | null = null;
     const pulses: PulseItem[] = [];
+
+    const releaseMagnetic = () => {
+      if (magneticEl) {
+        magneticEl.style.transform = '';
+        magneticEl = null;
+      }
+    };
 
     const setMode = (nextMode: CursorMode, label: string) => {
       if (mode !== nextMode) {
@@ -100,7 +109,7 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
 
       if (
         el.closest(
-          'button, a, [role="button"], select, input[type="range"], input[type="checkbox"], .stat-card, .pillar-card, .feature-card, .asymmetric-tile, .editorial-lore-card'
+          'button, a, [role="button"], select, input[type="range"], input[type="checkbox"], .stat-card, .pillar-card, .feature-card, .asymmetric-tile, .editorial-lore-card, .flagship-char-card'
         )
       ) {
         const customLbl =
@@ -109,7 +118,12 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
         return;
       }
 
-      if (el.closest('.md-p, .md-list li, .md-quote p')) {
+      if (el.closest('.flagship-gallery-rail')) {
+        setMode('optical', 'DRAG ⇄');
+        return;
+      }
+
+      if (el.closest('.md-p, .md-list li, .md-quote p, .theater-p')) {
         setMode('text', '');
         return;
       }
@@ -154,6 +168,7 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
 
     const hideCursor = () => {
       visible = false;
+      releaseMagnetic();
       root.classList.remove('has-custom-cursor');
       if (coreRef.current) coreRef.current.style.opacity = '0';
       if (orbitRef.current) orbitRef.current.style.opacity = '0';
@@ -172,6 +187,20 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
       tx = e.clientX;
       ty = e.clientY;
       detectContext(e.target);
+
+      // 主按钮磁吸微引力（最大 ±4.5px）
+      const targetEl = e.target as HTMLElement | null;
+      const mag = targetEl?.closest?.('[data-magnetic="true"]') as HTMLElement | null;
+      if (mag) {
+        if (magneticEl && magneticEl !== mag) releaseMagnetic();
+        magneticEl = mag;
+        const rect = mag.getBoundingClientRect();
+        const dx = ((tx - (rect.left + rect.width / 2)) / Math.max(1, rect.width / 2)) * 4.5;
+        const dy = ((ty - (rect.top + rect.height / 2)) / Math.max(1, rect.height / 2)) * 3.5;
+        mag.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      } else if (magneticEl) {
+        releaseMagnetic();
+      }
 
       if (coordRef.current) {
         if (mode === 'optical') {
@@ -192,6 +221,9 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
       pressed = true;
       if (coreRef.current) coreRef.current.dataset.pressed = 'true';
       if (orbitRef.current) orbitRef.current.dataset.pressed = 'true';
+      if (mode === 'action' || mode === 'optical') {
+        soundscape.playBrassTick(mode === 'optical' ? 620 : 780);
+      }
       ensureLoop();
 
       // 释放相力波纹脉冲

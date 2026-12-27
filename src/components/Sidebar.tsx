@@ -1,15 +1,18 @@
 import React from 'react';
 import {
+  ArrowLeft,
   BookOpen,
   Compass,
   Eye,
   EyeOff,
+  Feather,
   FolderArchive,
   Layers,
   Map as MapIcon,
   Moon,
   Network,
   Search,
+  Sparkles,
   Sun
 } from 'lucide-react';
 import type { ArchiveDataset, ViewId } from '../types/world';
@@ -26,6 +29,8 @@ interface SidebarProps {
   creatorMode: boolean;
   onToggleCreatorMode: () => void;
   onOpenSearch: () => void;
+  onOpenFlagship?: () => void;
+  onOpenReader?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -36,7 +41,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleTheme,
   creatorMode,
   onToggleCreatorMode,
-  onOpenSearch
+  onOpenSearch,
+  onOpenFlagship,
+  onOpenReader
 }) => {
   const { dreamLevel } = useDreamEggs();
   const currentThemeMeta = THEME_OPTIONS.find((t) => t.id === theme) ?? THEME_OPTIONS[0];
@@ -121,6 +128,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
             : 'STRUCTURAL WORLD ARCHIVE · ATLAS'}
         </div>
       </div>
+
+      {(onOpenFlagship || onOpenReader) && (
+        <div className="sidebar-portal-bar">
+          {onOpenFlagship && (
+            <button
+              type="button"
+              className="sidebar-portal-btn sidebar-portal-btn--primary"
+              data-cursor-label="FLAGSHIP"
+              onClick={onOpenFlagship}
+              title="切换至七幕电影级对外宣传官网正厅"
+            >
+              {IS_PUBLIC_SITE ? <ArrowLeft size={12} /> : <Sparkles size={12} />}
+              <span>{IS_PUBLIC_SITE ? '返回宣传官网正厅' : '预览对外宣传官网'}</span>
+            </button>
+          )}
+          {onOpenReader && (
+            <button
+              type="button"
+              className="sidebar-portal-btn"
+              data-cursor-label="READ"
+              onClick={onOpenReader}
+              title="打开《寻梦大地》001–005 边注沉浸试读剧场"
+            >
+              <Feather size={12} />
+              <span>001–005 边注试读剧场</span>
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="nav-search-wrap">
         <button type="button" className="nav-search-trigger" onClick={onOpenSearch}>

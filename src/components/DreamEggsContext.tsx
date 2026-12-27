@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState
 } from 'react';
+import { soundscape } from '../utils/soundscape';
 
 export type EggId = 'sand' | 'idle' | 'code' | 'mirror' | 'poke' | 'crash' | 'fate';
 
@@ -165,6 +166,7 @@ export const DreamEggsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dreamRef.current = dream;
     document.documentElement.style.setProperty('--dream', (dream / 100).toFixed(3));
     document.documentElement.setAttribute('data-dream-level', String(dreamLevel));
+    soundscape.setDreamLevel(dreamLevel);
   }, [dream, dreamLevel]);
 
   useEffect(() => {

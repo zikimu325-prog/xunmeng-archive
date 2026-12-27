@@ -41,6 +41,11 @@ import { ArchiveManagerView } from './components/ArchiveManagerView';
 import { DreamEggsProvider } from './components/DreamEggsContext';
 import { AtmosphereOverlays, TopAtmosphereBar } from './components/AtmosphereChrome';
 import { AstrolabeCursor } from './components/AstrolabeCursor';
+import { PromoFlagshipView } from './components/PromoFlagshipView';
+import { NovelReaderTheater } from './components/NovelReaderTheater';
+import { soundscape } from './utils/soundscape';
+
+type ExperienceMode = 'flagship' | 'archive' | 'reader';
 
 export const App: React.FC = () => {
   const [dataset, setDataset] = useState<ArchiveDataset>(() => loadSavedDataset());
@@ -48,6 +53,17 @@ export const App: React.FC = () => {
   const [creatorMode, setCreatorMode] = useState<boolean>(() => loadCreatorMode());
   const [customCursor, setCustomCursor] = useState<boolean>(() => loadCustomCursorEnabled());
   const [gateUnlocked, setGateUnlocked] = useState<boolean>(() => isTeamGateUnlocked());
+  const [experienceMode, setExperienceMode] = useState<ExperienceMode>(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.replace('#', '');
+      if (hash === 'archive' || hash === 'flagship' || hash === 'reader') {
+        return hash;
+      }
+    }
+    return IS_PUBLIC_SITE ? 'flagship' : 'archive';
+  });
+  const [readerChapterIdx, setReaderChapterIdx] = useState<number>(0);
+  const [soundOn, setSoundOn] = useState<boolean>(false);
   const [activeView, setActiveView] = useState<ViewId>('overview');
 
   // 跨模块聚焦状态
@@ -124,6 +140,7 @@ export const App: React.FC = () => {
   }, [dataset, creatorMode]);
 
   const navigateToEntity = (ref: QuickEntityRef) => {
+    setExperienceMode('archive');
     if (ref.kind === 'lore') {
       setSelectedLoreId(ref.id);
       setActiveView('lore');
@@ -137,6 +154,25 @@ export const App: React.FC = () => {
       setSelectedMarkerId(ref.id);
       setActiveView('maps');
     }
+  };
+
+  const handleToggleSound = async () => {
+    const on = await soundscape.toggle();
+    setSoundOn(on);
+  };
+
+  const handleEnterArchive = (view?: ViewId, entity?: QuickEntityRef) => {
+    setExperienceMode('archive');
+    if (entity) {
+      navigateToEntity(entity);
+    } else if (view) {
+      setActiveView(view);
+    }
+  };
+
+  const handleOpenReader = (chapterIndex = 0) => {
+    setReaderChapterIdx(chapterIndex);
+    setExperienceMode('reader');
   };
 
   // 数据修改 handlers
@@ -272,117 +308,138 @@ export const App: React.FC = () => {
 
   return (
     <DreamEggsProvider>
-      <div className="app-shell">
-        <Sidebar
-          activeView={activeView}
-          onSelectView={setActiveView}
+      {experienceMode === 'flagship' ? (
+        <PromoFlagshipView
           dataset={visibleDataset}
-          theme={theme}
-          onToggleTheme={() =>
-            setTheme((t) => (t === 'observatory' ? 'eosara-paper' : 'observatory'))
-          }
-          creatorMode={creatorMode}
-          onToggleCreatorMode={() => setCreatorMode((v) => !v)}
-          onOpenSearch={() => setSearchOpen(true)}
+          soundOn={soundOn}
+          onToggleSound={handleToggleSound}
+          onOpenReader={handleOpenReader}
+          onEnterArchive={handleEnterArchive}
         />
-
-        <div className="main-column">
-          <TopAtmosphereBar
+      ) : experienceMode === 'reader' ? (
+        <NovelReaderTheater
+          key={`reader-${readerChapterIdx}`}
+          initialChapterIndex={readerChapterIdx}
+          soundOn={soundOn}
+          onToggleSound={handleToggleSound}
+          onBackToFlagship={() => setExperienceMode('flagship')}
+          onEnterArchive={(entity) => handleEnterArchive(undefined, entity)}
+        />
+      ) : (
+        <div className="app-shell">
+          <Sidebar
+            activeView={activeView}
+            onSelectView={setActiveView}
+            dataset={visibleDataset}
             theme={theme}
-            onSelectTheme={setTheme}
-            customCursor={customCursor}
-            onToggleCustomCursor={() => setCustomCursor((v) => !v)}
+            onToggleTheme={() =>
+              setTheme((t) => (t === 'observatory' ? 'eosara-paper' : 'observatory'))
+            }
+            creatorMode={creatorMode}
+            onToggleCreatorMode={() => setCreatorMode((v) => !v)}
+            onOpenSearch={() => setSearchOpen(true)}
+            onOpenFlagship={() => setExperienceMode('flagship')}
+            onOpenReader={() => handleOpenReader(0)}
           />
 
-          <main className="main-stage">
-            {activeView === 'overview' && (
-              <OverviewDashboard
-                dataset={visibleDataset}
-                theme={theme}
-                onSelectTheme={setTheme}
-                onNavigateView={setActiveView}
-                onSelectEntity={navigateToEntity}
-              />
-            )}
+          <div className="main-column">
+            <TopAtmosphereBar
+              theme={theme}
+              onSelectTheme={setTheme}
+              customCursor={customCursor}
+              onToggleCustomCursor={() => setCustomCursor((v) => !v)}
+            />
 
-            {activeView === 'lore' && (
-              <LoreCodexView
-                dataset={visibleDataset}
-                selectedLoreId={selectedLoreId}
-                onSelectLoreId={setSelectedLoreId}
-                onSelectEntity={(ref) => setQuickEntity(ref)}
-                onUpsertLore={handleUpsertLore}
-                onDeleteLore={handleDeleteLore}
-              />
-            )}
+            <main className="main-stage">
+              {activeView === 'overview' && (
+                <OverviewDashboard
+                  dataset={visibleDataset}
+                  theme={theme}
+                  onSelectTheme={setTheme}
+                  onNavigateView={setActiveView}
+                  onSelectEntity={navigateToEntity}
+                />
+              )}
 
-            {activeView === 'characters' && (
-              <CharacterGraphView
-                dataset={visibleDataset}
-                creatorMode={creatorMode}
-                selectedCharacterId={selectedCharacterId}
-                onSelectCharacterId={setSelectedCharacterId}
-                onSelectEntity={navigateToEntity}
-                onAddCharacter={handleAddCharacter}
-                onAddRelation={handleAddRelation}
-                onDeleteRelation={handleDeleteRelation}
-              />
-            )}
+              {activeView === 'lore' && (
+                <LoreCodexView
+                  dataset={visibleDataset}
+                  selectedLoreId={selectedLoreId}
+                  onSelectLoreId={setSelectedLoreId}
+                  onSelectEntity={(ref) => setQuickEntity(ref)}
+                  onUpsertLore={handleUpsertLore}
+                  onDeleteLore={handleDeleteLore}
+                />
+              )}
 
-            {activeView === 'worldview' && (
-              <WorldviewStudioView
-                dataset={visibleDataset}
-                creatorMode={creatorMode}
-                onSelectEntity={navigateToEntity}
-                onAddTimelineEvent={handleAddTimelineEvent}
-                onAddCustomModule={handleAddCustomModule}
-                onDeleteCustomModule={handleDeleteCustomModule}
-              />
-            )}
+              {activeView === 'characters' && (
+                <CharacterGraphView
+                  dataset={visibleDataset}
+                  creatorMode={creatorMode}
+                  selectedCharacterId={selectedCharacterId}
+                  onSelectCharacterId={setSelectedCharacterId}
+                  onSelectEntity={navigateToEntity}
+                  onAddCharacter={handleAddCharacter}
+                  onAddRelation={handleAddRelation}
+                  onDeleteRelation={handleDeleteRelation}
+                />
+              )}
 
-            {activeView === 'maps' && (
-              <InteractiveMapView
-                dataset={visibleDataset}
-                activeMapId={activeMapId}
-                selectedMarkerId={selectedMarkerId}
-                onSelectMapId={setActiveMapId}
-                onSelectMarkerId={setSelectedMarkerId}
-                onSelectEntity={navigateToEntity}
-                onUpsertMarker={handleUpsertMarker}
-                onDeleteMarker={handleDeleteMarker}
-                onUpdateMapBaseImage={handleUpdateMapBaseImage}
-                onAddMapLayer={handleAddMapLayer}
-              />
-            )}
+              {activeView === 'worldview' && (
+                <WorldviewStudioView
+                  dataset={visibleDataset}
+                  creatorMode={creatorMode}
+                  onSelectEntity={navigateToEntity}
+                  onAddTimelineEvent={handleAddTimelineEvent}
+                  onAddCustomModule={handleAddCustomModule}
+                  onDeleteCustomModule={handleDeleteCustomModule}
+                />
+              )}
 
-            {!IS_PUBLIC_SITE && activeView === 'studio' && (
-              <ArchiveManagerView
-                dataset={dataset}
-                onImportMarkdownAsLore={handleImportMarkdownAsLore}
-                onImportFullJson={(data) => setDataset(data)}
-                onResetToSource={handleResetToSource}
-              />
-            )}
-          </main>
+              {activeView === 'maps' && (
+                <InteractiveMapView
+                  dataset={visibleDataset}
+                  activeMapId={activeMapId}
+                  selectedMarkerId={selectedMarkerId}
+                  onSelectMapId={setActiveMapId}
+                  onSelectMarkerId={setSelectedMarkerId}
+                  onSelectEntity={navigateToEntity}
+                  onUpsertMarker={handleUpsertMarker}
+                  onDeleteMarker={handleDeleteMarker}
+                  onUpdateMapBaseImage={handleUpdateMapBaseImage}
+                  onAddMapLayer={handleAddMapLayer}
+                />
+              )}
+
+              {!IS_PUBLIC_SITE && activeView === 'studio' && (
+                <ArchiveManagerView
+                  dataset={dataset}
+                  onImportMarkdownAsLore={handleImportMarkdownAsLore}
+                  onImportFullJson={(data) => setDataset(data)}
+                  onResetToSource={handleResetToSource}
+                />
+              )}
+            </main>
+          </div>
         </div>
+      )}
 
-        <GlobalSearchModal
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-          dataset={visibleDataset}
-          onNavigateEntity={navigateToEntity}
-        />
+      <GlobalSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        dataset={visibleDataset}
+        onNavigateEntity={navigateToEntity}
+      />
 
-        <EntityQuickDrawer
-          entity={quickEntity}
-          dataset={visibleDataset}
-          onClose={() => setQuickEntity(null)}
-          onJumpToView={navigateToEntity}
-        />
+      <EntityQuickDrawer
+        entity={quickEntity}
+        dataset={visibleDataset}
+        onClose={() => setQuickEntity(null)}
+        onJumpToView={navigateToEntity}
+      />
 
-        <AtmosphereOverlays />
-        <AstrolabeCursor enabled={customCursor} />
-      </div>
+      <AtmosphereOverlays />
+      <AstrolabeCursor enabled={customCursor} />
     </DreamEggsProvider>
   );
 };
