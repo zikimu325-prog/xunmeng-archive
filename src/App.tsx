@@ -20,9 +20,11 @@ import { TeamAccessGate } from './components/TeamAccessGate';
 import {
   clearSavedDataset,
   loadCreatorMode,
+  loadCustomCursorEnabled,
   loadSavedDataset,
   loadThemeMode,
   saveCreatorMode,
+  saveCustomCursorEnabled,
   saveDataset,
   saveThemeMode,
   type ThemeMode
@@ -38,11 +40,13 @@ import { InteractiveMapView } from './components/InteractiveMapView';
 import { ArchiveManagerView } from './components/ArchiveManagerView';
 import { DreamEggsProvider } from './components/DreamEggsContext';
 import { AtmosphereOverlays, TopAtmosphereBar } from './components/AtmosphereChrome';
+import { AstrolabeCursor } from './components/AstrolabeCursor';
 
 export const App: React.FC = () => {
   const [dataset, setDataset] = useState<ArchiveDataset>(() => loadSavedDataset());
   const [theme, setTheme] = useState<ThemeMode>(() => loadThemeMode());
   const [creatorMode, setCreatorMode] = useState<boolean>(() => loadCreatorMode());
+  const [customCursor, setCustomCursor] = useState<boolean>(() => loadCustomCursorEnabled());
   const [gateUnlocked, setGateUnlocked] = useState<boolean>(() => isTeamGateUnlocked());
   const [activeView, setActiveView] = useState<ViewId>('overview');
 
@@ -68,6 +72,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveCreatorMode(creatorMode);
   }, [creatorMode]);
+
+  useEffect(() => {
+    saveCustomCursorEnabled(customCursor);
+  }, [customCursor]);
 
   useEffect(() => {
     saveDataset(dataset);
@@ -279,7 +287,12 @@ export const App: React.FC = () => {
         />
 
         <div className="main-column">
-          <TopAtmosphereBar theme={theme} onSelectTheme={setTheme} />
+          <TopAtmosphereBar
+            theme={theme}
+            onSelectTheme={setTheme}
+            customCursor={customCursor}
+            onToggleCustomCursor={() => setCustomCursor((v) => !v)}
+          />
 
           <main className="main-stage">
             {activeView === 'overview' && (
@@ -368,6 +381,7 @@ export const App: React.FC = () => {
         />
 
         <AtmosphereOverlays />
+        <AstrolabeCursor enabled={customCursor} />
       </div>
     </DreamEggsProvider>
   );

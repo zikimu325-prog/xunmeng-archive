@@ -209,6 +209,8 @@ export const PhaseFoldCanvas: React.FC = () => {
 
       <div
         ref={wrapRef}
+        data-cursor="optical"
+        data-cursor-label="HOLD"
         onPointerDown={(e) => {
           e.preventDefault();
           targetRef.current = 1;

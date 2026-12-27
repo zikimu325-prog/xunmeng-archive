@@ -8,6 +8,7 @@ import { IS_PUBLIC_SITE } from '../config/siteMode';
 const STORAGE_KEY = 'xunmeng-archive-dataset-v2';
 const THEME_KEY = 'xunmeng-archive-theme-v1';
 const CREATOR_MODE_KEY = 'xunmeng-archive-creator-mode-v1';
+const CUSTOM_CURSOR_KEY = 'xunmeng-archive-cursor-v1';
 
 export type ThemeMode =
   | 'observatory'
@@ -183,6 +184,24 @@ export function saveCreatorMode(enabled: boolean): void {
   if (IS_PUBLIC_SITE) return;
   try {
     localStorage.setItem(CREATOR_MODE_KEY, String(enabled));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadCustomCursorEnabled(): boolean {
+  try {
+    const val = localStorage.getItem(CUSTOM_CURSOR_KEY);
+    if (val === 'false') return false;
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
+export function saveCustomCursorEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(CUSTOM_CURSOR_KEY, String(enabled));
   } catch {
     // ignore
   }

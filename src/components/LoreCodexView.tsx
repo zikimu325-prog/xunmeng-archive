@@ -239,11 +239,17 @@ export const LoreCodexView: React.FC<LoreCodexViewProps> = ({
       <main className="codex-reader-pane">
         {activeEntry ? (
           <div className="codex-reader-inner">
+            <span className="codex-vertical-stamp" aria-hidden="true">
+              {activeEntry.code} · {activeEntry.status === 'draft' ? 'DRAFT // 草案参考' : 'CANONICAL // 正史档案'}
+            </span>
             <div className="codex-meta-bar">
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                   <span className="chip chip-gold">{activeEntry.code}</span>
                   <span className="chip">{LORE_CATEGORY_META[activeEntry.category].label}</span>
+                  {activeEntry.status === 'draft' && (
+                    <span className="chip chip-rust">早期草案 / 试读参考</span>
+                  )}
                   {activeEntry.creatorSecret && (
                     <span className="chip chip-abyss">创作者密级</span>
                   )}

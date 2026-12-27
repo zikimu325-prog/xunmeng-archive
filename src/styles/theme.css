@@ -52,6 +52,10 @@
   --grain-opacity: 0.14;
   --dream: 0;
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --elevation-plate: 0 24px 56px -28px rgba(0, 0, 0, 0.8);
+  --stage-glow: radial-gradient(90% 55% at 14% 0%, rgba(230, 57, 40, 0.065), transparent 62%),
+    radial-gradient(70% 50% at 88% 100%, rgba(44, 196, 203, 0.045), transparent 60%);
 }
 
 /* ============================================================================
@@ -92,6 +96,10 @@
   --font-display: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
   --grain-opacity: 0.42;
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --elevation-plate: 0 22px 48px -30px rgba(23, 19, 15, 0.24);
+  --stage-glow: radial-gradient(85% 55% at 18% 0%, rgba(192, 138, 46, 0.09), transparent 62%),
+    radial-gradient(80% 60% at 92% 95%, rgba(180, 71, 43, 0.06), transparent 65%);
 }
 
 /* ============================================================================
@@ -132,6 +140,10 @@
   --font-display: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
   --grain-opacity: 0.24;
+  --surface-highlight: inset 0 1px 0 rgba(237, 230, 216, 0.08);
+  --elevation-plate: 0 26px 60px -28px rgba(0, 0, 0, 0.85);
+  --stage-glow: radial-gradient(85% 50% at 15% 0%, rgba(217, 121, 63, 0.09), transparent 62%),
+    radial-gradient(70% 50% at 88% 100%, rgba(216, 165, 68, 0.055), transparent 62%);
 }
 
 /* ============================================================================
@@ -172,10 +184,17 @@
   --font-display: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
   --grain-opacity: 0.48;
+  --surface-highlight: inset 0 1px 0 rgba(255, 250, 240, 0.62);
+  --elevation-plate: 0 22px 48px -30px rgba(27, 22, 17, 0.26);
+  --stage-glow: radial-gradient(85% 55% at 20% 0%, rgba(162, 61, 34, 0.075), transparent 64%),
+    radial-gradient(75% 55% at 85% 100%, rgba(180, 124, 36, 0.08), transparent 64%);
 }
 
 [data-theme='parchment'] {
   --grain-opacity: 0.18;
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --elevation-plate: 0 18px 42px -28px rgba(11, 12, 14, 0.18);
+  --stage-glow: radial-gradient(80% 50% at 10% 0%, rgba(217, 43, 28, 0.04), transparent 60%);
   /* SWISS PAPER：美术馆策展白纸 × 1px 墨黑结构栅格 × 国际主义信号朱红 */
   --bg-app: #f4f3ee;
   --bg-sidebar: #ecebe4;
@@ -226,9 +245,29 @@ body,
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.65;
-  letter-spacing: -0.005em;
+  line-height: 1.72;
+  letter-spacing: -0.004em;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--accent-signal);
+  color: #f6f2ea;
 }
 
 ::-webkit-scrollbar {
@@ -473,20 +512,21 @@ select {
 
 /* ===== 主内容区 ===== */
 .main-stage {
-  height: 100vh;
+  height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
+  background-image: var(--stage-glow);
 }
 
 .page-container {
-  max-width: 1440px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 24px 32px 64px;
+  padding: 26px 36px 84px;
 }
 
 .full-bleed-page {
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -497,6 +537,7 @@ select {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 0;
+  box-shadow: var(--surface-highlight);
 }
 
 .panel-pad {
@@ -872,7 +913,7 @@ select {
 .codex-layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr) 256px;
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -972,26 +1013,53 @@ select {
 
 .codex-reader-pane {
   overflow-y: auto;
-  padding: 32px 44px 72px;
+  padding: 36px 48px 92px;
   background: var(--bg-app);
+  background-image: var(--stage-glow);
 }
 
 .codex-reader-inner {
-  max-width: 800px;
+  position: relative;
+  max-width: 840px;
   margin: 0 auto;
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  padding: 32px 38px 44px;
+  border: 1px solid var(--border-medium);
+  border-top: 3px solid var(--accent-signal);
+  box-shadow: var(--surface-highlight), var(--elevation-plate);
+  padding: 40px 52px 58px;
+}
+
+.codex-reader-inner::before,
+.codex-reader-inner::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: var(--accent-signal);
+  border-style: solid;
+}
+
+.codex-reader-inner::before {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 2px 2px;
+}
+
+.codex-reader-inner::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
 }
 
 .codex-meta-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 16px;
-  margin-bottom: 22px;
+  gap: 14px;
+  padding-bottom: 20px;
+  margin-bottom: 28px;
   border-bottom: 2px solid var(--text-primary);
 }
 
@@ -1045,40 +1113,74 @@ select {
   font-size: 11.5px;
 }
 
-/* ===== 无衬线结构主义 Markdown 排版 ===== */
+/* ===== 策展级无衬线结构主义 Markdown 微排版 ===== */
+.md-prose {
+  font-size: 14.8px;
+  letter-spacing: 0.012em;
+}
+
 .md-prose h1 {
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 800;
+  font-size: clamp(26px, 2.5vw, 34px);
+  font-weight: 900;
   letter-spacing: -0.03em;
-  margin: 0 0 16px;
-  line-height: 1.25;
+  margin: 0 0 22px;
+  line-height: 1.18;
   color: var(--text-primary);
 }
 
 .md-prose h2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 28px 0 12px;
-  padding-bottom: 7px;
+  font-size: 19.5px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  margin: 36px 0 14px;
+  padding-bottom: 9px;
   border-bottom: 1px solid var(--border-medium);
   color: var(--text-primary);
 }
 
+.md-prose h2::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 2px;
+  background: var(--accent-signal);
+  transition: width 0.45s var(--ease-expo);
+}
+
+.md-prose h2:hover::before {
+  width: 34px;
+}
+
 .md-prose h3 {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
-  margin: 20px 0 8px;
+  letter-spacing: 0.02em;
+  margin: 24px 0 10px;
   color: var(--accent-signal);
 }
 
 .md-p {
-  margin: 0 0 14px;
+  margin: 0 0 17px;
+  max-width: 66ch;
   color: var(--text-secondary);
-  line-height: 1.85;
+  line-height: 1.94;
+}
+
+.md-prose > .md-p:first-of-type::first-letter {
+  font-family: var(--font-display);
+  font-size: 2.65em;
+  font-weight: 900;
+  line-height: 0.92;
+  float: left;
+  padding: 4px 10px 2px 0;
+  color: var(--accent-signal);
 }
 
 .md-prose strong {
@@ -1089,33 +1191,39 @@ select {
 .md-prose code {
   font-family: var(--font-mono);
   font-size: 12px;
-  padding: 1px 6px;
+  padding: 1.5px 6px;
   background: var(--bg-surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--accent-phase);
 }
 
 .md-quote {
-  margin: 18px 0;
-  padding: 14px 18px;
+  margin: 22px 0;
+  padding: 16px 22px;
   border-left: 3px solid var(--accent-signal);
-  background: var(--bg-surface-2);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent-signal) 8%, var(--bg-surface-2)),
+    transparent 86%
+  );
 }
 
 .md-quote p {
-  margin: 4px 0;
+  margin: 5px 0;
   color: var(--text-primary);
+  line-height: 1.88;
 }
 
 .md-list {
-  margin: 8px 0 18px;
+  margin: 10px 0 20px;
   padding-left: 22px;
+  max-width: 66ch;
   color: var(--text-secondary);
 }
 
 .md-list li {
-  margin-bottom: 7px;
-  line-height: 1.78;
+  margin-bottom: 9px;
+  line-height: 1.86;
 }
 
 .md-hr {
@@ -1607,9 +1715,11 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 7px 20px;
-  background: var(--bg-sidebar);
+  padding: 8px 24px;
+  background: color-mix(in srgb, var(--bg-sidebar) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(1.28);
   border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--surface-highlight);
   z-index: 30;
   flex-wrap: wrap;
 }
@@ -2173,5 +2283,647 @@ html[data-dream-level='3'] .dream-whisper[data-dream-min='2'] {
   }
   .phase-tick-jitter {
     animation: none;
+  }
+}
+
+/* ============================================================================
+   EXHIBITION SPATIAL CHOREOGRAPHY // 破格非对称空间编排 × 策展级质感
+   ============================================================================ */
+
+/* 建筑制图四角准星装饰框（┌ ┐ └ ┘） */
+.plate-marks {
+  position: relative;
+}
+.plate-marks::before,
+.plate-marks::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  border-color: var(--accent-signal);
+  border-style: solid;
+  opacity: 0.78;
+  z-index: 6;
+}
+.plate-marks::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+.plate-marks::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+/* 总览外层：左侧 44px 竖排中文书脊 + 右侧开放破格画布 */
+.editorial-spread {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.vertical-spine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-right: 1px solid var(--border-medium);
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.vertical-spine-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.36em;
+  color: var(--text-secondary);
+}
+
+.vertical-spine-code {
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: var(--accent-signal);
+  text-transform: uppercase;
+}
+
+.vertical-spine-line {
+  width: 1px;
+  flex: 1;
+  min-height: 48px;
+  margin: 16px 0;
+  background: linear-gradient(180deg, var(--accent-signal), var(--border-subtle) 45%, transparent);
+}
+
+/* 破格悬挑首屏：左侧巨幅画布 + 右侧错位浮出展板（刻意突破底边对齐线！） */
+.cantilever-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(310px, 0.86fr);
+  gap: 0;
+  margin-bottom: 44px;
+  align-items: stretch;
+}
+
+.cantilever-stage {
+  position: relative;
+  min-height: 430px;
+  background: #120e0b;
+  color: #f3ecdd;
+  border: 1px solid var(--border-medium);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 32px 36px 34px;
+  box-shadow: var(--elevation-plate);
+}
+
+.cantilever-plate {
+  position: relative;
+  z-index: 5;
+  margin: 26px 0 -26px -34px;
+  padding: 20px 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--accent-signal);
+  box-shadow: var(--surface-highlight), var(--elevation-plate);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.monument-title {
+  font-family: var(--font-display);
+  font-size: clamp(46px, 5.4vw, 76px);
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  margin: 0;
+  color: #f5efe2;
+  text-shadow: 0 8px 36px rgba(0, 0, 0, 0.52);
+}
+
+.monument-stroke {
+  font-family: 'Archivo', var(--font-display);
+  font-stretch: 116%;
+  font-size: clamp(20px, 2.7vw, 34px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(243, 236, 221, 0.68);
+  line-height: 1.08;
+  margin-top: 6px;
+}
+
+/* 非对称 12 列瑞士海报步进指标矩阵（打破 4 等分卡片单调感） */
+.asymmetric-ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.38fr);
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.asymmetric-right-stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.asymmetric-tile {
+  position: relative;
+  padding: 24px 26px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--surface-highlight);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: transform 0.35s var(--ease-expo), border-color 0.25s ease, background 0.25s ease,
+    box-shadow 0.35s var(--ease-expo);
+}
+
+.asymmetric-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--text-primary);
+  background: var(--bg-surface-2);
+  box-shadow: var(--surface-highlight), var(--elevation-plate);
+}
+
+.asymmetric-tile--tall {
+  padding: 30px 32px;
+  border-left: 3px solid var(--accent-signal);
+  justify-content: space-between;
+}
+
+.asymmetric-tile--wide {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 24px;
+}
+
+.tile-ghost-num {
+  position: absolute;
+  right: 16px;
+  top: -10px;
+  font-family: 'Archivo', var(--font-display);
+  font-stretch: 118%;
+  font-size: 92px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text-primary);
+  opacity: 0.045;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tile-stat-num {
+  font-family: 'Archivo', var(--font-display);
+  font-stretch: 112%;
+  font-size: clamp(38px, 3.6vw, 56px);
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+}
+
+.tile-rule-bar {
+  width: 24px;
+  height: 2px;
+  background: var(--accent-signal);
+  transition: width 0.55s var(--ease-expo);
+}
+
+.asymmetric-tile:hover .tile-rule-bar {
+  width: 72px;
+}
+
+/* 非对称杂志跨页：双栖企划（1.55fr : 1fr + 错位落差） */
+.dual-medium-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 40px;
+}
+
+.editorial-pillar {
+  position: relative;
+  padding: 28px 30px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--surface-highlight);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editorial-pillar--offset {
+  margin-top: 28px;
+  border-top: 3px solid var(--accent-gold);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent-gold) 7%, var(--bg-surface)),
+    var(--bg-surface) 62%
+  );
+}
+
+.editorial-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent-signal);
+}
+
+.editorial-kicker::before {
+  content: '';
+  width: 18px;
+  height: 1.5px;
+  background: currentColor;
+}
+
+/* 策展目录双栏：左侧头版卷宗 + 错落卡片，右侧极简点线源文档编目册 */
+.archive-magazine-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(300px, 0.92fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.editorial-lore-card {
+  position: relative;
+  text-align: left;
+  padding: 16px 18px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  cursor: pointer;
+  transition: transform 0.28s var(--ease-expo), border-color 0.22s ease, background 0.22s ease;
+}
+
+.editorial-lore-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-signal);
+  background: var(--bg-surface);
+}
+
+.editorial-lore-lead {
+  grid-column: span 2;
+  padding: 22px 24px;
+  border-left: 3px solid var(--accent-signal);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent-signal) 7%, var(--bg-surface-2)),
+    var(--bg-surface-2) 60%
+  );
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.ledger-row:last-child {
+  border-bottom: none;
+}
+
+/* 卷宗阅读页右侧竖排档案签 */
+.codex-vertical-stamp {
+  position: absolute;
+  top: 28px;
+  right: 16px;
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  color: var(--text-muted);
+  opacity: 0.65;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ============================================================================
+   ASTROLABE CUSTOM CURSOR // 相力星盘准星动态指针
+   ============================================================================ */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
+}
+
+.astrolabe-core,
+.astrolabe-orbit,
+.astrolabe-pulse-host {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.astrolabe-core {
+  opacity: 0;
+  margin-left: -10px;
+  margin-top: -10px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.2s ease;
+  will-change: transform;
+}
+
+.astrolabe-diamond {
+  width: 6px;
+  height: 6px;
+  background: var(--accent-signal);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 1px rgba(245, 241, 232, 0.55);
+  transition: width 0.2s var(--ease-expo), height 0.2s var(--ease-expo),
+    transform 0.22s var(--ease-expo), background 0.2s ease;
+}
+
+.astrolabe-hairline-h,
+.astrolabe-hairline-v {
+  position: absolute;
+  background: color-mix(in srgb, var(--text-primary) 72%, transparent);
+  transition: opacity 0.2s ease, transform 0.25s var(--ease-expo);
+}
+
+.astrolabe-hairline-h {
+  width: 18px;
+  height: 1px;
+  opacity: 0.45;
+}
+
+.astrolabe-hairline-v {
+  width: 1px;
+  height: 18px;
+  opacity: 0.45;
+}
+
+.astrolabe-core[data-mode='action'] .astrolabe-diamond {
+  width: 5px;
+  height: 5px;
+  transform: rotate(0deg);
+}
+
+.astrolabe-core[data-mode='optical'] .astrolabe-hairline-h {
+  width: 26px;
+  opacity: 0.9;
+  background: var(--accent-signal);
+}
+
+.astrolabe-core[data-mode='optical'] .astrolabe-hairline-v {
+  height: 26px;
+  opacity: 0.9;
+  background: var(--accent-signal);
+}
+
+.astrolabe-core[data-mode='text'] .astrolabe-diamond {
+  width: 1.5px;
+  height: 20px;
+  transform: rotate(0deg);
+  box-shadow: none;
+}
+
+.astrolabe-core[data-mode='text'] .astrolabe-hairline-h,
+.astrolabe-core[data-mode='text'] .astrolabe-hairline-v {
+  opacity: 0;
+}
+
+/* 外轨道刻度环 + 建筑取景四角框 */
+.astrolabe-orbit {
+  opacity: 0;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  margin-top: -18px;
+  transition: opacity 0.22s ease, width 0.28s var(--ease-expo), height 0.28s var(--ease-expo),
+    margin 0.28s var(--ease-expo);
+  will-change: transform;
+}
+
+.astrolabe-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--text-primary) 42%, transparent);
+  animation: astrolabeSpin 16s linear infinite;
+  transition: opacity 0.25s ease, border-color 0.25s ease, transform 0.3s var(--ease-expo);
+}
+
+.astrolabe-ring::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent-signal) 35%, transparent);
+}
+
+@keyframes astrolabeSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 建筑四角取景框（action 悬停激活） */
+.astrolabe-bracket {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--accent-signal);
+  border-style: solid;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.2s ease, transform 0.25s var(--ease-expo);
+}
+.astrolabe-bracket.tl {
+  top: 0;
+  left: 0;
+  border-width: 1.5px 0 0 1.5px;
+}
+.astrolabe-bracket.tr {
+  top: 0;
+  right: 0;
+  border-width: 1.5px 1.5px 0 0;
+}
+.astrolabe-bracket.bl {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1.5px 1.5px;
+}
+.astrolabe-bracket.br {
+  bottom: 0;
+  right: 0;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+/* action 状态：收缩成利落建筑取景框 */
+.astrolabe-orbit[data-mode='action'] {
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+}
+.astrolabe-orbit[data-mode='action'] .astrolabe-ring {
+  opacity: 0.16;
+  animation-duration: 5s;
+}
+.astrolabe-orbit[data-mode='action'] .astrolabe-bracket {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* optical 状态：画布/3D球体展开为制图光学镜 */
+.astrolabe-orbit[data-mode='optical'] {
+  width: 58px;
+  height: 58px;
+  margin-left: -29px;
+  margin-top: -29px;
+}
+.astrolabe-orbit[data-mode='optical'] .astrolabe-ring {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent-signal) 75%, transparent);
+  animation-duration: 9s;
+}
+.astrolabe-orbit[data-mode='optical'] .astrolabe-bracket {
+  opacity: 0.85;
+  transform: scale(1);
+}
+
+/* text 状态：退隐不打扰阅读 */
+.astrolabe-orbit[data-mode='text'] {
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+}
+.astrolabe-orbit[data-mode='text'] .astrolabe-ring {
+  opacity: 0.15;
+}
+
+.astrolabe-label {
+  position: absolute;
+  left: calc(100% + 7px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  background: var(--text-primary);
+  color: var(--bg-app);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.astrolabe-coord {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 5px);
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: var(--accent-signal);
+  background: color-mix(in srgb, var(--bg-app) 82%, transparent);
+  padding: 1px 5px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+/* 点击相力波纹 */
+.astrolabe-pulse {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent-signal);
+  animation: astrolabeRipple 0.45s var(--ease-expo) forwards;
+}
+
+@keyframes astrolabeRipple {
+  from {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(4.2);
+    opacity: 0;
+  }
+}
+
+/* 梦质化 2 级色散联动到星盘指针 */
+html[data-dream-level='2'] .astrolabe-ring {
+  filter: drop-shadow(2px 0 0 rgba(180, 71, 43, 0.7))
+    drop-shadow(-2px 0 0 rgba(44, 196, 203, 0.65));
+}
+
+@media (max-width: 1120px) {
+  .editorial-spread {
+    grid-template-columns: 1fr;
+  }
+  .vertical-spine {
+    display: none;
+  }
+  .cantilever-hero {
+    grid-template-columns: 1fr;
+  }
+  .cantilever-plate {
+    margin: 16px 0 0 0;
+  }
+  .asymmetric-ledger,
+  .dual-medium-spread,
+  .archive-magazine-grid {
+    grid-template-columns: 1fr;
+  }
+  .editorial-pillar--offset {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .asymmetric-right-stack {
+    grid-template-columns: 1fr;
+  }
+  .asymmetric-tile--wide {
+    grid-column: span 1;
+    grid-template-columns: 1fr;
+  }
+  .editorial-lore-lead {
+    grid-column: span 1;
+  }
+  .codex-reader-inner {
+    padding: 24px 20px 36px;
   }
 }

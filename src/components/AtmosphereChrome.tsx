@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw, Sparkles, X } from 'lucide-react';
+import { Crosshair, RotateCcw, Sparkles, X } from 'lucide-react';
 import { THEME_OPTIONS, type ThemeMode } from '../utils/storage';
 import {
   DREAM_LEVEL_TEXT,
@@ -10,11 +10,15 @@ import {
 interface TopAtmosphereBarProps {
   theme: ThemeMode;
   onSelectTheme: (theme: ThemeMode) => void;
+  customCursor: boolean;
+  onToggleCustomCursor: () => void;
 }
 
 export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
   theme,
-  onSelectTheme
+  onSelectTheme,
+  customCursor,
+  onToggleCustomCursor
 }) => {
   const { dream, dreamLevel, setDream, foundCount, setEggsOpen } = useDreamEggs();
   const isFullEggs = foundCount === EGG_DEFS.length;
@@ -89,9 +93,25 @@ export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
 
           <button
             type="button"
+            className="egg-badge-btn"
+            style={{
+              borderColor: customCursor ? 'var(--accent-signal)' : undefined,
+              color: customCursor ? 'var(--text-primary)' : undefined
+            }}
+            onClick={onToggleCustomCursor}
+            title="切换自定义「相力星盘准星」指针与系统原生指针"
+            data-cursor-label="CURSOR"
+          >
+            <Crosshair size={12} color={customCursor ? 'var(--accent-signal)' : undefined} />
+            <span>{customCursor ? '星盘准星' : '原生指针'}</span>
+          </button>
+
+          <button
+            type="button"
             className={`egg-badge-btn ${isFullEggs ? 'is-full' : ''}`}
             onClick={() => setEggsOpen(true)}
             title="打开「拾遗」彩蛋图鉴（7 枚隐藏交互秘密）"
+            data-cursor-label="EGGS"
           >
             <Sparkles size={12} />
             <span>
