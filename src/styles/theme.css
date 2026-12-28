@@ -2459,17 +2459,53 @@ html[data-dream-level='3'] .dream-whisper[data-dream-min='2'] {
   text-shadow: 0 8px 36px rgba(0, 0, 0, 0.52);
 }
 
-.monument-stroke {
-  font-family: 'Archivo', var(--font-display);
-  font-stretch: 116%;
-  font-size: clamp(20px, 2.7vw, 34px);
-  font-weight: 900;
-  letter-spacing: 0.14em;
+.monument-sublock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+
+.monument-latin {
+  font-family: 'Cinzel', 'Space Grotesk', serif;
+  font-size: clamp(12px, 1.2vw, 16px);
+  font-weight: 600;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(243, 236, 221, 0.68);
-  line-height: 1.08;
-  margin-top: 6px;
+  color: rgba(243, 236, 221, 0.82);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.monument-rule {
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 165, 68, 0.9), rgba(217, 121, 63, 0.85));
+}
+
+.monument-subzh {
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  font-size: clamp(19px, 2.3vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  line-height: 1.15;
+  color: #f3ddb0;
+  background: linear-gradient(180deg, #fffaf0 10%, #ecd29c 58%, #d4904f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 12px rgba(10, 7, 4, 0.82)) drop-shadow(0 1px 2px rgba(10, 7, 4, 0.95));
+}
+
+.monument-eosara {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: rgba(216, 165, 68, 0.88);
+  padding: 2px 7px 2px 8px;
+  border: 1px solid rgba(216, 165, 68, 0.36);
+  background: rgba(16, 12, 9, 0.56);
 }
 
 /* 非对称 12 列瑞士海报步进指标矩阵（打破 4 等分卡片单调感） */

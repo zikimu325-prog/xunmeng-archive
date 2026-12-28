@@ -515,7 +515,12 @@ export const PromoFlagshipView: React.FC<PromoFlagshipViewProps> = ({
                 原创双栖幻想宇宙 · 长篇小说 × 独立游戏
               </div>
               <h1 className="flagship-hero-title">寻梦大地</h1>
-              <div className="flagship-hero-stroke">SOMNITERRA · 生朝漠</div>
+              <div className="flagship-hero-sublock" aria-label="SOMNITERRA · 生朝漠">
+                <span className="flagship-hero-latin">SOMNITERRA</span>
+                <span className="flagship-hero-rule" aria-hidden="true" />
+                <span className="flagship-hero-subzh">生朝漠</span>
+                <span className="flagship-hero-eosara" aria-hidden="true">EOSARA</span>
+              </div>
             </div>
 
             <div className="flagship-hero-vertical" aria-hidden="true">

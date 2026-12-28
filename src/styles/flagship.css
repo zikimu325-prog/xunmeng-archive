@@ -305,17 +305,57 @@ html.is-mirror .flagship-stage-inner {
   text-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
 }
 
-.flagship-hero-stroke {
-  font-family: 'Archivo', var(--font-display);
-  font-stretch: 118%;
-  font-size: clamp(24px, 4.4vw, 62px);
-  font-weight: 900;
-  letter-spacing: 0.14em;
+.flagship-hero-sublock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px clamp(14px, 2vw, 22px);
+  margin-top: 16px;
+}
+
+.flagship-hero-latin {
+  font-family: 'Cinzel', 'Space Grotesk', serif;
+  font-size: clamp(13px, 1.45vw, 20px);
+  font-weight: 600;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 1.2px rgba(246, 239, 226, 0.66);
-  line-height: 1.04;
-  margin-top: 8px;
+  color: rgba(243, 234, 215, 0.84);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
+  padding-top: 2px;
+}
+
+.flagship-hero-rule {
+  display: inline-block;
+  width: clamp(24px, 3.2vw, 48px);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 165, 68, 0.9), rgba(217, 121, 63, 0.85));
+  box-shadow: 0 0 10px rgba(216, 165, 68, 0.35);
+}
+
+.flagship-hero-subzh {
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  font-size: clamp(22px, 3.1vw, 42px);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  line-height: 1.15;
+  padding-right: 0.08em;
+  color: #f3ddb0;
+  background: linear-gradient(180deg, #fffaf0 8%, #ecd29c 58%, #d4904f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 16px rgba(10, 7, 4, 0.82)) drop-shadow(0 1px 2px rgba(10, 7, 4, 0.95));
+}
+
+.flagship-hero-eosara {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  color: rgba(216, 165, 68, 0.88);
+  padding: 3px 8px 3px 10px;
+  border: 1px solid rgba(216, 165, 68, 0.36);
+  background: rgba(16, 12, 9, 0.56);
+  backdrop-filter: blur(6px);
 }
 
 .flagship-hero-vertical {

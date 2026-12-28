@@ -131,7 +131,12 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
               <div style={{ position: 'relative', zIndex: 2, margin: '24px 0 18px' }}>
                 <h1 className="monument-title">{PROJECT_META.title}</h1>
-                <div className="monument-stroke">SOMNITERRA // 生朝漠</div>
+                <div className="monument-sublock" aria-label="SOMNITERRA · 生朝漠">
+                  <span className="monument-latin">SOMNITERRA</span>
+                  <span className="monument-rule" aria-hidden="true" />
+                  <span className="monument-subzh">生朝漠</span>
+                  <span className="monument-eosara" aria-hidden="true">EOSARA</span>
+                </div>
                 <p
                   className="hero-quote"
                   style={{
