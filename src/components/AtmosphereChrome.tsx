@@ -1,6 +1,7 @@
-import React from 'react';
-import { Crosshair, RotateCcw, Sparkles, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { BookMarked, Crosshair, Menu, RotateCcw, Sparkles, X } from 'lucide-react';
 import { THEME_OPTIONS, type ThemeMode } from '../utils/storage';
+import { IS_STUDIO_SITE } from '../config/siteMode';
 import {
   DREAM_LEVEL_TEXT,
   EGG_DEFS,
@@ -12,13 +13,17 @@ interface TopAtmosphereBarProps {
   onSelectTheme: (theme: ThemeMode) => void;
   customCursor: boolean;
   onToggleCustomCursor: () => void;
+  onOpenMobileNav?: () => void;
+  onOpenStudioGuide?: () => void;
 }
 
 export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
   theme,
   onSelectTheme,
   customCursor,
-  onToggleCustomCursor
+  onToggleCustomCursor,
+  onOpenMobileNav,
+  onOpenStudioGuide
 }) => {
   const { dream, dreamLevel, setDream, foundCount, setEggsOpen } = useDreamEggs();
   const isFullEggs = foundCount === EGG_DEFS.length;
@@ -26,18 +31,28 @@ export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
   return (
     <>
       <header className="top-atmosphere-bar">
-        {/* 双风格 & 五套主题快速切换条 */}
+        {/* 移动端菜单导航触发器 + 双风格五套主题快速切换条 */}
         <div className="top-atmo-group">
+          {onOpenMobileNav && (
+            <button
+              type="button"
+              className="egg-badge-btn mobile-nav-trigger"
+              onClick={onOpenMobileNav}
+              aria-label="打开菜单导航"
+            >
+              <Menu size={13} />
+              <span>菜单导航</span>
+            </button>
+          )}
           <span
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: 10,
-              letterSpacing: '0.14em',
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase'
+              fontSize: 10.5,
+              letterSpacing: '0.1em',
+              color: 'var(--text-muted)'
             }}
           >
-            SKIN //
+            视觉皮肤
           </span>
           <div className="skin-pill-bar" role="group" aria-label="视觉风格切换">
             {THEME_OPTIONS.map((opt) => (
@@ -91,6 +106,23 @@ export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
             </output>
           </div>
 
+          {IS_STUDIO_SITE && onOpenStudioGuide && (
+            <button
+              type="button"
+              className="egg-badge-btn"
+              style={{
+                borderColor: 'var(--accent-signal)',
+                color: 'var(--text-primary)'
+              }}
+              onClick={onOpenStudioGuide}
+              title="打开创作者编辑引导向导"
+              data-cursor-label="向导"
+            >
+              <BookMarked size={12} color="var(--accent-signal)" />
+              <span>创作向导</span>
+            </button>
+          )}
+
           <button
             type="button"
             className="egg-badge-btn"
@@ -100,7 +132,7 @@ export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
             }}
             onClick={onToggleCustomCursor}
             title="切换自定义「相力星盘准星」指针与系统原生指针"
-            data-cursor-label="CURSOR"
+            data-cursor-label="准星"
           >
             <Crosshair size={12} color={customCursor ? 'var(--accent-signal)' : undefined} />
             <span>{customCursor ? '星盘准星' : '原生指针'}</span>
@@ -111,7 +143,7 @@ export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
             className={`egg-badge-btn ${isFullEggs ? 'is-full' : ''}`}
             onClick={() => setEggsOpen(true)}
             title="打开「拾遗」彩蛋图鉴（7 枚隐藏交互秘密）"
-            data-cursor-label="EGGS"
+            data-cursor-label="拾遗"
           >
             <Sparkles size={12} />
             <span>
@@ -124,7 +156,7 @@ export const TopAtmosphereBar: React.FC<TopAtmosphereBarProps> = ({
       {dreamLevel > 0 && (
         <div className="dream-alert-bar" role="status" aria-live="polite">
           <span>
-            [DREAM LV.{dreamLevel} · {dream}%] {DREAM_LEVEL_TEXT[dreamLevel]}
+            [梦质化 {dreamLevel} 级 · {dream}%] {DREAM_LEVEL_TEXT[dreamLevel]}
           </span>
           <button
             type="button"
@@ -159,6 +191,17 @@ export const AtmosphereOverlays: React.FC = () => {
     toastMessage,
     sandCanvasRef
   } = useDreamEggs();
+
+  useEffect(() => {
+    if (!eggsOpen || dreamLevel >= 3) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setEggsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [eggsOpen, dreamLevel, setEggsOpen]);
 
   return (
     <>
@@ -260,7 +303,7 @@ export const AtmosphereOverlays: React.FC = () => {
       {dreamLevel >= 3 && (
         <div className="dream-takeover" role="dialog" aria-modal="true" aria-label="彻底梦质化">
           <div className="dream-takeover-inner">
-            <div className="dream-takeover-kicker">DREAMIFICATION // 100%</div>
+            <div className="dream-takeover-kicker">梦质化临界 · 100%</div>
             <h2>彻底梦质化</h2>
             <p>
               你的大脑已化作失控的相力反应堆。档案馆界面不再可靠，周边文本的逻辑链正被陌生梦相强行覆写。
@@ -292,6 +335,8 @@ export const AtmosphereOverlays: React.FC = () => {
           <aside
             className="entity-drawer"
             onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
             aria-label="拾遗彩蛋图鉴"
           >
             <div
@@ -309,10 +354,10 @@ export const AtmosphereOverlays: React.FC = () => {
                     fontFamily: 'var(--font-mono)',
                     fontSize: 10,
                     color: 'var(--accent-signal)',
-                    letterSpacing: '0.18em'
+                    letterSpacing: '0.16em'
                   }}
                 >
-                  EASTER EGGS // 拾遗录
+                  拾遗图鉴 · 隐藏交互
                 </div>
                 <h2
                   style={{

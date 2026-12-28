@@ -9,6 +9,24 @@ const STORAGE_KEY = 'xunmeng-archive-dataset-v2';
 const THEME_KEY = 'xunmeng-archive-theme-v1';
 const CREATOR_MODE_KEY = 'xunmeng-archive-creator-mode-v1';
 const CUSTOM_CURSOR_KEY = 'xunmeng-archive-cursor-v1';
+const STUDIO_GUIDE_KEY = 'xunmeng-studio-guide-v1';
+const READER_STATE_KEY = 'xunmeng-reader-state-v1';
+
+export interface SaveDatasetResult {
+  ok: boolean;
+  error?: string;
+}
+
+export interface StudioGuideState {
+  completedWorkflows: string[];
+  collapsedHints: string[];
+  lastWorkflowId?: string;
+}
+
+export interface ReaderPersistedState {
+  chapterIdx: number;
+  fontScale?: 'standard' | 'relaxed';
+}
 
 export type ThemeMode =
   | 'observatory'
@@ -83,21 +101,38 @@ export function loadSavedDataset(): ArchiveDataset {
       !Array.isArray(parsed.loreEntries) ||
       !Array.isArray(parsed.characters)
     ) {
-      const customLore = (parsed?.loreEntries ?? []).filter((l) =>
-        l.id.startsWith('lore-custom-')
+      const isValidItem = <T extends { id?: unknown }>(item: T | null | undefined): item is T & { id: string } =>
+        Boolean(item) && typeof item?.id === 'string';
+
+      const customLore = (Array.isArray(parsed?.loreEntries) ? parsed.loreEntries : []).filter(
+        (l) => isValidItem(l) && l.id.startsWith('lore-custom-')
       );
-      const customChars = (parsed?.characters ?? []).filter((c) =>
-        c.id.startsWith('char-custom-')
+      const customChars = (Array.isArray(parsed?.characters) ? parsed.characters : []).filter(
+        (c) => isValidItem(c) && c.id.startsWith('char-custom-')
       );
-      const customRels = (parsed?.relations ?? []).filter((r) =>
-        r.id.startsWith('rel-custom-')
+      const customRels = (Array.isArray(parsed?.relations) ? parsed.relations : []).filter(
+        (r) => isValidItem(r) && r.id.startsWith('rel-custom-')
       );
-      const customMods = (parsed?.customModules ?? []).filter((m) =>
-        m.id.startsWith('mod-custom-')
+      const customMods = (Array.isArray(parsed?.customModules) ? parsed.customModules : []).filter(
+        (m) => isValidItem(m) && m.id.startsWith('mod-custom-')
       );
-      const customTimeline = (parsed?.timeline ?? []).filter((t) =>
-        t.id.startsWith('tl-custom-')
+      const customTimeline = (Array.isArray(parsed?.timeline) ? parsed.timeline : []).filter(
+        (t) => isValidItem(t) && t.id.startsWith('tl-custom-')
       );
+      const parsedMaps = Array.isArray(parsed?.maps) ? parsed.maps.filter(isValidItem) : [];
+      const customMaps = parsedMaps.filter((m) => m.id.startsWith('map-custom-'));
+      const mergedDefaultMaps = RESOLVED_DEFAULT_DATASET.maps.map((baseMap) => {
+        const prevMap = parsedMaps.find((pm) => pm.id === baseMap.id);
+        if (!prevMap) return baseMap;
+        const customMarkers = (Array.isArray(prevMap.markers) ? prevMap.markers : []).filter(
+          (mk) => isValidItem(mk) && mk.id.startsWith('mk-custom-')
+        );
+        return {
+          ...baseMap,
+          customImageDataUrl: prevMap.customImageDataUrl ?? baseMap.customImageDataUrl,
+          markers: [...baseMap.markers, ...customMarkers]
+        };
+      });
 
       return {
         ...RESOLVED_DEFAULT_DATASET,
@@ -105,7 +140,8 @@ export function loadSavedDataset(): ArchiveDataset {
         characters: [...RESOLVED_DEFAULT_DATASET.characters, ...customChars],
         relations: [...RESOLVED_DEFAULT_DATASET.relations, ...customRels],
         customModules: [...RESOLVED_DEFAULT_DATASET.customModules, ...customMods],
-        timeline: [...RESOLVED_DEFAULT_DATASET.timeline, ...customTimeline]
+        timeline: [...RESOLVED_DEFAULT_DATASET.timeline, ...customTimeline],
+        maps: [...mergedDefaultMaps, ...customMaps]
       };
     }
 
@@ -126,12 +162,28 @@ export function loadSavedDataset(): ArchiveDataset {
   }
 }
 
-export function saveDataset(dataset: ArchiveDataset): void {
-  if (IS_PUBLIC_SITE) return;
+export function saveDataset(dataset: ArchiveDataset): SaveDatasetResult {
+  if (IS_PUBLIC_SITE) return { ok: true };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(dataset));
-  } catch {
-    // ignore
+    return { ok: true };
+  } catch (err) {
+    const isQuota =
+      err instanceof DOMException &&
+      (err.name === 'QuotaExceededError' ||
+        err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+        err.code === 22 ||
+        err.code === 1014);
+    if (isQuota) {
+      return {
+        ok: false,
+        error: '浏览器本地存储空间已满，建议压缩自定义底图或及时导出 JSON 备份。'
+      };
+    }
+    return {
+      ok: false,
+      error: '本地存档写入失败，请及时在档案工坊导出 JSON 备份。'
+    };
   }
 }
 
@@ -202,6 +254,69 @@ export function loadCustomCursorEnabled(): boolean {
 export function saveCustomCursorEnabled(enabled: boolean): void {
   try {
     localStorage.setItem(CUSTOM_CURSOR_KEY, String(enabled));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadStudioGuideState(): StudioGuideState {
+  if (IS_PUBLIC_SITE) {
+    return { completedWorkflows: [], collapsedHints: [] };
+  }
+  try {
+    const raw = localStorage.getItem(STUDIO_GUIDE_KEY);
+    if (!raw) return { completedWorkflows: [], collapsedHints: [] };
+    const parsed = JSON.parse(raw) as Partial<StudioGuideState>;
+    return {
+      completedWorkflows: Array.isArray(parsed.completedWorkflows)
+        ? parsed.completedWorkflows
+        : [],
+      collapsedHints: Array.isArray(parsed.collapsedHints) ? parsed.collapsedHints : [],
+      lastWorkflowId: typeof parsed.lastWorkflowId === 'string' ? parsed.lastWorkflowId : undefined
+    };
+  } catch {
+    return { completedWorkflows: [], collapsedHints: [] };
+  }
+}
+
+export function saveStudioGuideState(state: StudioGuideState): void {
+  if (IS_PUBLIC_SITE) return;
+  try {
+    localStorage.setItem(STUDIO_GUIDE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearStudioGuideState(): void {
+  if (IS_PUBLIC_SITE) return;
+  try {
+    localStorage.removeItem(STUDIO_GUIDE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadReaderState(): ReaderPersistedState | null {
+  try {
+    const raw = localStorage.getItem(READER_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ReaderPersistedState>;
+    if (typeof parsed.chapterIdx !== 'number' || Number.isNaN(parsed.chapterIdx)) {
+      return null;
+    }
+    return {
+      chapterIdx: Math.max(0, Math.floor(parsed.chapterIdx)),
+      fontScale: parsed.fontScale === 'relaxed' ? 'relaxed' : 'standard'
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveReaderState(state: ReaderPersistedState): void {
+  try {
+    localStorage.setItem(READER_STATE_KEY, JSON.stringify(state));
   } catch {
     // ignore
   }

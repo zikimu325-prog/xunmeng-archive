@@ -20,6 +20,7 @@ export function extractMarkdownToc(markdown: string): TocHeading[] {
         .replace(/\*\*(.+?)\*\*/g, '$1')
         .replace(/\*(.+?)\*/g, '$1')
         .replace(/\[\[(.+?)\]\]/g, '$1')
+        .replace(/`([^`]+)`/g, '$1')
         .trim();
       headings.push({
         id: `heading-${idx}`,
@@ -60,25 +61,29 @@ function renderInline(
 
     if (token.startsWith('[[') && token.endsWith(']]')) {
       const label = token.slice(2, -2).trim();
-      const ref = entityLookup.get(label);
-      if (ref) {
-        nodes.push(
-          <button
-            key={key}
-            type="button"
-            className={`wiki-link wiki-link--${ref.kind}`}
-            onClick={() => onSelectEntity(ref)}
-            title={`查看档案：${label}`}
-          >
-            {label}
-          </button>
-        );
+      if (!label) {
+        nodes.push(token);
       } else {
-        nodes.push(
-          <span key={key} className="wiki-link wiki-link--unresolved" title="待建档词条">
-            {label}
-          </span>
-        );
+        const ref = entityLookup.get(label);
+        if (ref) {
+          nodes.push(
+            <button
+              key={key}
+              type="button"
+              className={`wiki-link wiki-link--${ref.kind}`}
+              onClick={() => onSelectEntity(ref)}
+              title={`查看档案：${label}`}
+            >
+              {label}
+            </button>
+          );
+        } else {
+          nodes.push(
+            <span key={key} className="wiki-link wiki-link--unresolved" title="待建档词条">
+              {label}
+            </span>
+          );
+        }
       }
     } else if (token.startsWith('**') && token.endsWith('**')) {
       const inner = token.slice(2, -2);
@@ -265,9 +270,17 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       paraLines.push(lines[i].trim());
       i += 1;
     }
+    const paraText = paraLines.join(' ');
+    const leadingText = paraText.replace(/^[*_`\s]+/, '');
+    const startsWithOpeningPunct = /^[“”‘’「」『』【】《》〈〉〔〕（）()[\]"'—…·]/.test(
+      leadingText
+    );
     elements.push(
-      <p key={`p-${i}`} className="md-p">
-        {renderInline(paraLines.join(' '), entityLookup, onSelectEntity, `p-${i}`)}
+      <p
+        key={`p-${i}`}
+        className={startsWithOpeningPunct ? 'md-p md-p--no-dropcap' : 'md-p'}
+      >
+        {renderInline(paraText, entityLookup, onSelectEntity, `p-${i}`)}
       </p>
     );
   }

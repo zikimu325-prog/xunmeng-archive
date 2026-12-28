@@ -8,9 +8,9 @@
   --fl-surface: #18130f;
   --fl-surface-2: #211a15;
   --fl-ink: #f3ecdd;
-  --fl-ink-2: rgba(243, 236, 221, 0.78);
-  --fl-mute: rgba(243, 236, 221, 0.5);
-  --fl-rule: rgba(243, 236, 221, 0.14);
+  --fl-ink-2: rgba(243, 236, 221, 0.82);
+  --fl-mute: rgba(243, 236, 221, 0.68);
+  --fl-rule: rgba(243, 236, 221, 0.16);
   --fl-rule-strong: rgba(243, 236, 221, 0.34);
   --fl-accent: #d9793f;
   --fl-gold: #d8a544;
@@ -44,7 +44,7 @@
   --fl-surface-2: #e7e0d2;
   --fl-ink: #17130f;
   --fl-ink-2: #3a322a;
-  --fl-mute: #7c7164;
+  --fl-mute: #665c50;
   --fl-rule: rgba(23, 19, 15, 0.14);
   --fl-rule-strong: rgba(23, 19, 15, 0.34);
   --fl-accent: #b4472b;
@@ -298,8 +298,8 @@ html.is-mirror .flagship-stage-inner {
   font-family: var(--font-display);
   font-size: clamp(54px, 9.2vw, 132px);
   font-weight: 900;
-  line-height: 0.9;
-  letter-spacing: -0.045em;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   margin: 0;
   color: #f6efe2;
   text-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
@@ -504,6 +504,27 @@ html.is-mirror .flagship-stage-inner {
 }
 
 /* Act 03：暖羊皮纸横向错落群像长廊 */
+.flagship-gallery-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.flagship-gallery-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fl-mute);
+}
+
+.flagship-gallery-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .flagship-gallery-rail {
   display: grid;
   grid-auto-flow: column;
@@ -512,6 +533,16 @@ html.is-mirror .flagship-stage-inner {
   overflow-x: auto;
   padding: 14px 4px 44px;
   scrollbar-width: thin;
+  cursor: grab;
+}
+
+.flagship-gallery-rail.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.flagship-gallery-rail.is-dragging .flagship-char-card {
+  pointer-events: none;
 }
 
 .flagship-char-card {
@@ -607,11 +638,34 @@ html.is-mirror .flagship-stage-inner {
 }
 
 .script-specimen-row {
+  border-bottom: 1px solid var(--fl-rule);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.script-specimen-row.is-expanded {
+  background: color-mix(in srgb, var(--fl-accent) 6%, transparent);
+  border-bottom-color: var(--fl-accent);
+}
+
+.script-specimen-btn {
+  width: 100%;
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 14px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--fl-rule);
+  padding: 14px 8px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.script-specimen-btn:hover {
+  background: color-mix(in srgb, var(--fl-ink) 4%, transparent);
+}
+
+.script-specimen-extra {
+  padding: 0 10px 14px 118px;
+  animation: dreamFadeIn 0.28s var(--ease-expo) both;
 }
 
 /* Act 06：终幕纪念碑 */
@@ -694,16 +748,68 @@ html.is-mirror .flagship-stage-inner {
 
 .theater-topbar {
   flex: none;
-  height: 54px;
+  min-height: 54px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 0 clamp(16px, 4vw, 44px);
+  gap: 12px;
+  padding: 6px clamp(14px, 4vw, 44px);
   border-bottom: 1px solid rgba(23, 19, 15, 0.16);
-  background: rgba(239, 234, 224, 0.92);
+  background: rgba(239, 234, 224, 0.94);
   backdrop-filter: blur(14px);
   color: #17130f;
+}
+
+.theater-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.theater-topbar-subtitle {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: #665c50;
+  white-space: nowrap;
+}
+
+.theater-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.theater-font-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 31px;
+  border: 1px solid rgba(23, 19, 15, 0.24);
+  padding-right: 2px;
+}
+
+.theater-font-btn {
+  border: none;
+  background: transparent;
+  color: #665c50;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.theater-font-btn.is-active {
+  background: #17130f;
+  color: #efeae0;
+  font-weight: 700;
+}
+
+.theater-shell.is-font-relaxed .theater-p {
+  font-size: 18px;
+  line-height: 2.22;
 }
 
 .theater-chapter-pills {
@@ -864,7 +970,14 @@ html.is-mirror .flagship-stage-inner {
 
 .marginalia-trigger:hover,
 .marginalia-trigger.is-active {
-  background: rgba(180, 71, 43, 0.14);
+  background: rgba(180, 71, 43, 0.18);
+  border-bottom-style: solid;
+}
+
+.marginalia-trigger.is-read {
+  color: #8f3922;
+  border-bottom: 1.5px dashed rgba(180, 71, 43, 0.72);
+  background: rgba(180, 71, 43, 0.06);
 }
 
 .theater-footer-nav {
@@ -1011,6 +1124,247 @@ html.is-mirror .flagship-stage-inner {
   font-weight: 600;
 }
 
+.theater-marg-chip.is-read {
+  border-color: rgba(180, 71, 43, 0.34);
+  color: #5b3a2c;
+}
+
+/* 窄屏批注浮卡（<=1080px） */
+.theater-mobile-marg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(17, 13, 10, 0.54);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  animation: dreamFadeIn 0.22s var(--ease-expo) both;
+}
+
+.theater-mobile-marg-sheet {
+  width: min(640px, 100%);
+  max-height: 78vh;
+  overflow-y: auto;
+  background: #f7f3ea;
+  color: #17130f;
+  border: 1px solid rgba(23, 19, 15, 0.28);
+  border-top: 3px solid #b4472b;
+  padding: 18px 20px 20px;
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.28);
+}
+
+.theater-mobile-marg-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(23, 19, 15, 0.16);
+}
+
+.theater-mobile-marg-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(23, 19, 15, 0.24);
+  background: transparent;
+  color: #17130f;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.theater-mobile-marg-sheet h4 {
+  font-family: var(--font-display);
+  margin: 12px 0 8px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.theater-mobile-marg-sheet p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.82;
+  color: #2e2722;
+}
+
+.theater-mobile-marg-actions {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(23, 19, 15, 0.14);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   互动装置增强样式：相力折叠 · 游沙城停靠提示 · 阿罗城汇牌闪烁与窄屏适配
+   ============================================================================ */
+.flagship-kbd-hint {
+  padding: 1px 4px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  opacity: 0.78;
+}
+
+.flagship-mobile-acts-btn {
+  display: none;
+}
+
+.flagship-mobile-acts-drawer {
+  position: fixed;
+  top: 52px;
+  left: 0;
+  right: 0;
+  z-index: 48;
+  background: color-mix(in srgb, var(--fl-bg) 96%, #000 4%);
+  border-bottom: 1px solid var(--fl-rule-strong);
+  backdrop-filter: blur(14px);
+  padding: 12px clamp(16px, 4vw, 32px);
+  animation: dreamFadeIn 0.2s var(--ease-expo) both;
+}
+
+.flagship-mobile-acts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.flagship-mobile-act-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--fl-rule);
+  background: var(--fl-surface);
+  color: var(--fl-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flagship-mobile-act-item.is-active {
+  border-color: var(--fl-accent);
+  color: var(--fl-accent);
+}
+
+.flagship-mobile-act-no {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.65;
+}
+
+.phase-fold-stage:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.phase-fold-stage.is-ordered-pulse {
+  box-shadow: 0 0 0 1px rgba(217, 121, 63, 0.45), 0 0 28px -6px rgba(216, 165, 68, 0.45);
+}
+
+.phase-stages-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.yousha-stops-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.yousha-stop-tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  background: rgba(17, 13, 10, 0.92);
+  border: 1px solid rgba(217, 121, 63, 0.72);
+  color: #f3ecdd;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.aro-crisis-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border: 1px solid rgba(217, 121, 63, 0.45);
+  border-left: 3px solid #d9793f;
+  background: rgba(217, 121, 63, 0.12);
+  font-size: 12px;
+  line-height: 1.55;
+  animation: dreamFadeIn 0.25s var(--ease-expo) both;
+}
+
+.aro-crisis-alert.is-crash {
+  border-color: #c0392b;
+  border-left-color: #c0392b;
+  background: rgba(192, 57, 43, 0.18);
+}
+
+.aro-crisis-badge {
+  padding: 2px 6px;
+  background: #d9793f;
+  color: #110d0a;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  flex: none;
+}
+
+.aro-crisis-alert.is-crash .aro-crisis-badge {
+  background: #c0392b;
+  color: #f6efe2;
+}
+
+.ticker-cell-rumor {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticker-val-flash.is-tick-up {
+  animation: tickerFlashUp 0.55s ease;
+}
+
+.ticker-val-flash.is-tick-down {
+  animation: tickerFlashDown 0.55s ease;
+}
+
+@keyframes tickerFlashUp {
+  0% {
+    background: rgba(192, 57, 43, 0.28);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@keyframes tickerFlashDown {
+  0% {
+    background: rgba(31, 122, 90, 0.28);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
 @media (max-width: 1080px) {
   .flagship-hero-bottom,
   .flagship-laws-grid,
@@ -1026,11 +1380,110 @@ html.is-mirror .flagship-stage-inner {
   .theater-spine {
     display: none;
   }
+  .flagship-topbar {
+    grid-template-columns: auto 1fr;
+  }
+  .flagship-topbar-actions {
+    justify-self: end;
+  }
+  .flagship-mobile-acts-btn {
+    display: inline-flex;
+  }
   .act-header-grid {
     grid-template-columns: 1fr;
   }
   .flagship-char-card:nth-child(even) {
     transform: none;
+  }
+  .theater-marginalia {
+    position: static;
+  }
+}
+
+@media (max-width: 820px) {
+  .theater-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  .theater-topbar-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .theater-topbar-subtitle {
+    display: none;
+  }
+  .theater-topbar-right {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 680px) {
+  .ticker-row {
+    grid-template-columns: minmax(76px, 1fr) auto auto;
+    gap: 6px 10px;
+  }
+  .ticker-cell-spark {
+    display: none;
+  }
+  .ticker-cell-rumor {
+    grid-column: 1 / -1;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .phase-stages-grid {
+    grid-template-columns: 1fr;
+  }
+  .yousha-stops-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .script-specimen-btn {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .script-specimen-extra {
+    padding-left: 8px;
+  }
+}
+
+@media (min-width: 1081px) {
+  .theater-mobile-marg-overlay {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .flagship-topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .flagship-brand-zh {
+    font-size: 14.5px;
+    letter-spacing: 0.08em;
+  }
+  .flagship-brand-en,
+  .flagship-kbd-hint,
+  .flagship-nav-btn--search .flagship-btn-text,
+  .flagship-nav-btn--sound .flagship-btn-text {
+    display: none;
+  }
+  .flagship-topbar-actions {
+    gap: 5px;
+  }
+  .flagship-nav-btn {
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+  .flagship-mobile-acts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .theater-footer-nav {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
 

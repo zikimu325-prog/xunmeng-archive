@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Lock, Unlock } from 'lucide-react';
+import { Lock, RotateCcw, Unlock } from 'lucide-react';
 
 function createRng(seed: number) {
   let s = seed % 2147483647;
@@ -26,9 +26,13 @@ export const PhaseFoldCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const targetRef = useRef<number>(0);
   const lockedRef = useRef<boolean>(false);
+  const resetImpulseRef = useRef<boolean>(false);
 
   const [locked, setLocked] = useState(false);
+  const [holding, setHolding] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [bondCount, setBondCount] = useState(0);
+  const [hasReachedOrdered, setHasReachedOrdered] = useState(false);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -43,6 +47,8 @@ export const PhaseFoldCanvas: React.FC = () => {
     let raf = 0;
     const t0 = performance.now();
     let lastReport = 0;
+    let pulseStart = 0;
+    let prevOrdered = false;
 
     const layout = () => {
       const w = cv.width;
@@ -81,8 +87,17 @@ export const PhaseFoldCanvas: React.FC = () => {
       const w = cv.width;
       const h = cv.height;
       const tt = (now - t0) / 1000;
+
+      if (resetImpulseRef.current) {
+        p = Math.min(p, 0.15);
+        resetImpulseRef.current = false;
+      }
+
       const target = lockedRef.current ? 1 : targetRef.current;
-      p += (target - p) * 0.055;
+      p += (target - p) * 0.06;
+      if (target >= 1 && p > 0.992) {
+        p = 1;
+      }
       ctx.clearRect(0, 0, w, h);
 
       // 细工程网格
@@ -116,7 +131,8 @@ export const PhaseFoldCanvas: React.FC = () => {
         ]);
       }
 
-      // 相力键连线
+      // 相力键连线并统计实时连线数
+      let bonds = 0;
       ctx.lineWidth = Math.max(1, dpr * 0.9);
       for (let a = 0; a < pos.length; a++) {
         for (let b = a + 1; b < pos.length; b++) {
@@ -128,6 +144,7 @@ export const PhaseFoldCanvas: React.FC = () => {
               ? (Math.min(w, h) * 0.1) ** 2
               : (Math.min(w, h) * 0.065) ** 2;
           if (d2 < lim) {
+            bonds += 1;
             const al = (1 - d2 / lim) * (0.16 + 0.54 * Math.min(pos[a][2], pos[b][2]));
             ctx.strokeStyle = `rgba(180,71,43,${al.toFixed(3)})`;
             ctx.beginPath();
@@ -147,9 +164,46 @@ export const PhaseFoldCanvas: React.FC = () => {
         ctx.fill();
       }
 
+      // 到达 100% 有序梦相时的边界共鸣光环脉冲
+      const pctNow = Math.round(p * 100);
+      const isOrderedNow = pctNow >= 99;
+      if (isOrderedNow && !prevOrdered) {
+        pulseStart = now;
+        setHasReachedOrdered(true);
+      } else if (pctNow < 70 && prevOrdered) {
+        setHasReachedOrdered(false);
+      }
+      prevOrdered = isOrderedNow;
+
+      if (pulseStart > 0) {
+        const elapsed = (now - pulseStart) / 1000;
+        if (elapsed < 1.5) {
+          const tPulse = elapsed / 1.5;
+          const ringR = Math.min(w, h) * (0.22 + tPulse * 0.42);
+          const alpha = (1 - tPulse) * 0.72;
+          ctx.save();
+          ctx.strokeStyle = `rgba(216,165,68,${alpha.toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.5, 2.8 * dpr * (1 - tPulse * 0.5));
+          ctx.beginPath();
+          ctx.ellipse(w / 2, h / 2, ringR * 1.28, ringR * 0.88, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      if (isOrderedNow) {
+        const breathe = 0.25 + 0.18 * Math.sin(tt * 3.2);
+        ctx.save();
+        ctx.strokeStyle = `rgba(217,121,63,${breathe.toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.5, 2.2 * dpr);
+        ctx.strokeRect(dpr * 2, dpr * 2, w - dpr * 4, h - dpr * 4);
+        ctx.restore();
+      }
+
       if (now - lastReport > 90) {
         lastReport = now;
-        setProgress(Math.round(p * 100));
+        setProgress(pctNow);
+        setBondCount(bonds);
       }
       raf = requestAnimationFrame(frame);
     };
@@ -161,6 +215,7 @@ export const PhaseFoldCanvas: React.FC = () => {
 
     const onUp = () => {
       targetRef.current = 0;
+      setHolding(false);
     };
     window.addEventListener('pointerup', onUp);
 
@@ -178,53 +233,130 @@ export const PhaseFoldCanvas: React.FC = () => {
     { k: '有序梦相', d: '形成稳定闭环与双螺旋结构，开始涌现类生物本能' }
   ];
 
+  const handleResetScatter = () => {
+    lockedRef.current = false;
+    targetRef.current = 0;
+    resetImpulseRef.current = true;
+    setLocked(false);
+    setHolding(false);
+    setHasReachedOrdered(false);
+  };
+
   return (
     <div className="panel panel-pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--accent-signal)', letterSpacing: '0.16em' }}>
-            PHASE FOLDING LAB // 按住画布折叠 · 松开解构
+            相力折叠实验 // 按住画布或 Space 键折叠 · 松开解构
           </div>
           <h3 style={{ fontFamily: 'var(--font-display)', margin: '3px 0 0', fontSize: 18 }}>
             从无序到有序：相力键分子折叠实验
           </h3>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="chip chip-gold" style={{ fontFamily: 'var(--font-mono)' }}>
             有序度 {progress}%
+          </span>
+          <span className="chip" style={{ fontFamily: 'var(--font-mono)' }}>
+            相力键 {bondCount} 条
           </span>
           <button
             type="button"
             className={`btn btn-sm ${locked ? 'btn-primary' : ''}`}
             onClick={() => {
-              lockedRef.current = !locked;
-              setLocked(!locked);
+              const next = !locked;
+              lockedRef.current = next;
+              setLocked(next);
             }}
           >
             {locked ? <Lock size={12} /> : <Unlock size={12} />}
             {locked ? '解除折叠锁定' : '锁定有序态'}
           </button>
+          {(hasReachedOrdered || locked || progress >= 95) && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleResetScatter}
+              title="释放当前闭环，观察粒子重新散逸"
+            >
+              <RotateCcw size={12} /> 重置散逸 / 再试
+            </button>
+          )}
         </div>
       </div>
 
       <div
         ref={wrapRef}
+        className={`phase-fold-stage ${hasReachedOrdered ? 'is-ordered-pulse' : ''} ${holding ? 'is-holding' : ''}`}
+        tabIndex={0}
+        role="button"
+        aria-label="相力键分子折叠实验画布：鼠标按住或按住空格键/回车键折叠相力键，松开解构"
+        aria-pressed={holding || locked}
         data-cursor="optical"
-        data-cursor-label="HOLD"
+        data-cursor-label="按住折叠"
         onPointerDown={(e) => {
           e.preventDefault();
+          e.currentTarget.focus();
           targetRef.current = 1;
+          setHolding(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            if (!e.repeat) {
+              targetRef.current = 1;
+              setHolding(true);
+            }
+          }
+        }}
+        onKeyUp={(e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            targetRef.current = 0;
+            setHolding(false);
+          }
+        }}
+        onBlur={() => {
+          targetRef.current = 0;
+          setHolding(false);
         }}
         style={{
           position: 'relative',
           height: 240,
-          border: '1px solid var(--border-medium)',
+          border: `1px solid ${hasReachedOrdered ? 'var(--accent-gold)' : 'var(--border-medium)'}`,
           background: 'var(--bg-surface-2)',
           cursor: 'pointer',
           userSelect: 'none'
         }}
       >
         <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
+
+        <div
+          style={{
+            position: 'absolute',
+            left: 10,
+            top: 8,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '3px 8px',
+            background: 'rgba(17, 13, 10, 0.74)',
+            border: '1px solid rgba(243, 236, 221, 0.16)',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 10.5,
+            color: hasReachedOrdered ? '#f3c669' : '#f3ecdd',
+            pointerEvents: 'none'
+          }}
+        >
+          <span>
+            {hasReachedOrdered
+              ? '共鸣达成 · 已进入「有序梦相」闭环（可点重置散逸再试）'
+              : holding
+              ? `施力折叠中 · 实时相力键 ${bondCount} 条 · ${stages[stageIdx].k}`
+              : `当前阶段：${stages[stageIdx].k}`}
+          </span>
+        </div>
+
         <div
           style={{
             position: 'absolute',
@@ -236,11 +368,11 @@ export const PhaseFoldCanvas: React.FC = () => {
             pointerEvents: 'none'
           }}
         >
-          HOLD TO FOLD // 按住任意处施加相力梯度
+          按住画布或长按 Space / Enter 施加相力梯度
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+      <div className="phase-stages-grid">
         {stages.map((st, idx) => (
           <div
             key={st.k}

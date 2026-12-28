@@ -1,18 +1,22 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
   Compass,
+  Search,
+  Type,
   Volume2,
-  VolumeX
+  VolumeX,
+  X
 } from 'lucide-react';
 import {
   NOVEL_EXCERPT_CHAPTERS,
   type MarginaliaNote
 } from '../data/novelExcerpt';
 import type { QuickEntityRef } from '../types/world';
+import { loadReaderState, saveReaderState } from '../utils/storage';
 
 interface NovelReaderTheaterProps {
   initialChapterIndex?: number;
@@ -20,21 +24,60 @@ interface NovelReaderTheaterProps {
   onToggleSound: () => void;
   onBackToFlagship: () => void;
   onEnterArchive: (entity?: QuickEntityRef) => void;
+  onOpenSearch?: () => void;
+}
+
+const LEADING_PUNCT_RE = /^[“”‘’「」『』【】《》〈〉（）()[\]"'—…·]/;
+
+function clampChapterIndex(idx: number): number {
+  if (!Number.isFinite(idx)) return 0;
+  return Math.max(0, Math.min(NOVEL_EXCERPT_CHAPTERS.length - 1, Math.floor(idx)));
+}
+
+function shouldUseDropCap(text: string): boolean {
+  const firstChar = text.trimStart().charAt(0);
+  if (!firstChar) return false;
+  return !LEADING_PUNCT_RE.test(firstChar);
 }
 
 export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
-  initialChapterIndex = 0,
+  initialChapterIndex,
   soundOn,
   onToggleSound,
   onBackToFlagship,
-  onEnterArchive
+  onEnterArchive,
+  onOpenSearch
 }) => {
-  const [chapterIdx, setChapterIdx] = useState(initialChapterIndex);
-  const [activeNote, setActiveNote] = useState<MarginaliaNote | null>(null);
+  const initialPrefs = useMemo(() => {
+    const saved = loadReaderState();
+    const resolvedIdx =
+      typeof initialChapterIndex === 'number'
+        ? clampChapterIndex(initialChapterIndex)
+        : clampChapterIndex(saved?.chapterIdx ?? 0);
+    const resolvedScale = saved?.fontScale ?? 'standard';
+    return { resolvedIdx, resolvedScale };
+  }, [initialChapterIndex]);
+
+  const [chapterIdx, setChapterIdx] = useState<number>(initialPrefs.resolvedIdx);
+  const [fontScale, setFontScale] = useState<'standard' | 'relaxed'>(
+    initialPrefs.resolvedScale
+  );
+  const [activeNote, setActiveNote] = useState<MarginaliaNote | null>(
+    () => NOVEL_EXCERPT_CHAPTERS[initialPrefs.resolvedIdx]?.marginalia[0] ?? null
+  );
+  const [readNoteIds, setReadNoteIds] = useState<Set<string>>(() => {
+    const firstId = NOVEL_EXCERPT_CHAPTERS[initialPrefs.resolvedIdx]?.marginalia[0]?.id;
+    return firstId ? new Set([firstId]) : new Set();
+  });
+  const [mobileNoteOpen, setMobileNoteOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const chapter = NOVEL_EXCERPT_CHAPTERS[chapterIdx] ?? NOVEL_EXCERPT_CHAPTERS[0];
+
+  useEffect(() => {
+    saveReaderState({ chapterIdx, fontScale });
+  }, [chapterIdx, fontScale]);
 
   const noteByTerm = useMemo(() => {
     const map = new Map<string, MarginaliaNote>();
@@ -42,11 +85,87 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
     return map;
   }, [chapter]);
 
-  const switchChapter = (nextIdx: number) => {
-    setChapterIdx(nextIdx);
-    setActiveNote(NOVEL_EXCERPT_CHAPTERS[nextIdx]?.marginalia[0] ?? null);
-    if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const selectNote = useCallback((note: MarginaliaNote, openSheetOnNarrow = false) => {
+    setActiveNote(note);
+    setReadNoteIds((prev) => {
+      if (prev.has(note.id)) return prev;
+      const next = new Set(prev);
+      next.add(note.id);
+      return next;
+    });
+    if (
+      openSheetOnNarrow &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(max-width: 1080px)').matches
+    ) {
+      setMobileNoteOpen(true);
+    }
+  }, []);
+
+  const switchChapter = useCallback((nextIdx: number) => {
+    const clamped = clampChapterIndex(nextIdx);
+    const firstNote = NOVEL_EXCERPT_CHAPTERS[clamped]?.marginalia[0] ?? null;
+    setChapterIdx(clamped);
+    setActiveNote(firstNote);
+    setMobileNoteOpen(false);
+    setProgress(0);
+    if (firstNote) {
+      setReadNoteIds((prev) => {
+        if (prev.has(firstNote.id)) return prev;
+        const next = new Set(prev);
+        next.add(firstNote.id);
+        return next;
+      });
+    }
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  // 键盘 ArrowLeft / ArrowRight 切章（非输入框与非弹窗态） & Esc 关闭窄屏批注浮卡
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileNoteOpen) {
+        e.preventDefault();
+        setMobileNoteOpen(false);
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const tag = activeEl?.tagName?.toUpperCase();
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        activeEl?.isContentEditable
+      ) {
+        return;
+      }
+      if (mobileNoteOpen) return;
+      if (
+        document.querySelector(
+          '[role="dialog"], .search-modal-backdrop, .modal-backdrop, .drawer-backdrop, .entity-drawer'
+        )
+      ) {
+        return;
+      }
+
+      if (e.key === 'ArrowLeft' && chapterIdx > 0) {
+        e.preventDefault();
+        switchChapter(chapterIdx - 1);
+      } else if (
+        e.key === 'ArrowRight' &&
+        chapterIdx < NOVEL_EXCERPT_CHAPTERS.length - 1
+      ) {
+        e.preventDefault();
+        switchChapter(chapterIdx + 1);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [chapterIdx, mobileNoteOpen, switchChapter]);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
@@ -56,21 +175,23 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
 
   const renderParagraph = (text: string, idx: number) => {
     const parts = text.split(/(【[^】]+】)/g);
+    const applyDropCap = idx === 0 && shouldUseDropCap(text);
     return (
-      <p key={idx} className={`theater-p ${idx === 0 ? 'theater-p--lead' : ''}`}>
+      <p key={idx} className={`theater-p ${applyDropCap ? 'theater-p--lead' : ''}`}>
         {parts.map((part, i) => {
           if (part.startsWith('【') && part.endsWith('】')) {
             const term = part.slice(1, -1);
             const note = noteByTerm.get(term);
             if (note) {
               const isSelected = activeNote?.id === note.id;
+              const isRead = readNoteIds.has(note.id);
               return (
                 <button
                   key={i}
                   type="button"
-                  className={`marginalia-trigger ${isSelected ? 'is-active' : ''}`}
-                  data-cursor-label="NOTE"
-                  onClick={() => setActiveNote(note)}
+                  className={`marginalia-trigger ${isSelected ? 'is-active' : ''} ${isRead && !isSelected ? 'is-read' : ''}`}
+                  data-cursor-label="批注"
+                  onClick={() => selectNote(note, true)}
                 >
                   {term}
                   <sup>*</sup>
@@ -86,7 +207,7 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
   };
 
   return (
-    <div className="theater-shell">
+    <div className={`theater-shell ${fontScale === 'relaxed' ? 'is-font-relaxed' : ''}`}>
       {/* 顶部阅读进度发丝红线 */}
       <div className="theater-progress-bar">
         <i style={{ width: `${progress}%` }} />
@@ -94,23 +215,16 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
 
       {/* 极简精装阅读顶栏 */}
       <header className="theater-topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div className="theater-topbar-left">
           <button
             type="button"
             className="flagship-nav-btn"
-            data-cursor-label="BACK"
+            data-cursor-label="返回"
             onClick={onBackToFlagship}
           >
             <ArrowLeft size={14} /> 返回宣传正厅
           </button>
-          <span
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 10.5,
-              letterSpacing: '0.16em',
-              color: '#7c7164'
-            }}
-          >
+          <span className="theater-topbar-subtitle">
             SOMNITERRA // 序幕试读本 · 001–005
           </span>
         </div>
@@ -128,20 +242,54 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
           ))}
         </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="theater-topbar-right">
+          <div className="theater-font-switch" role="group" aria-label="正文字号切换">
+            <Type size={12} style={{ marginLeft: 6, color: '#7c7164' }} />
+            <button
+              type="button"
+              className={`theater-font-btn ${fontScale === 'standard' ? 'is-active' : ''}`}
+              onClick={() => setFontScale('standard')}
+            >
+              标准
+            </button>
+            <button
+              type="button"
+              className={`theater-font-btn ${fontScale === 'relaxed' ? 'is-active' : ''}`}
+              onClick={() => setFontScale('relaxed')}
+            >
+              舒朗
+            </button>
+          </div>
+
+          {onOpenSearch && (
+            <button
+              type="button"
+              className="flagship-nav-btn"
+              onClick={onOpenSearch}
+              title="全局检索设定与词条（Ctrl+K）"
+              data-cursor-label="检索"
+            >
+              <Search size={13} />
+              <span>检索</span>
+            </button>
+          )}
+
           <button
             type="button"
             className="flagship-nav-btn"
             onClick={onToggleSound}
             title="开启或关闭程序化风声微声景"
+            data-cursor-label="声景"
           >
+            {soundOn ? <span className="sound-pulse-dot" /> : null}
             {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
-            <span>{soundOn ? '声景 ON' : '声景'}</span>
+            <span>{soundOn ? '声景已开' : '声景'}</span>
           </button>
+
           <button
             type="button"
             className="flagship-nav-btn flagship-nav-btn--solid"
-            data-cursor-label="ARCHIVE"
+            data-cursor-label="档案馆"
             onClick={() => onEnterArchive({ kind: 'lore', id: 'lore-novel-ch01-05' })}
           >
             <Compass size={13} /> 进入档案馆
@@ -154,7 +302,7 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
         <div className="theater-grid">
           {/* 左侧竖排章题印记 */}
           <aside className="theater-spine" aria-hidden="true">
-            <span className="theater-spine-no">CHAPTER {chapter.no}</span>
+            <span className="theater-spine-no">第 {chapter.no} 章</span>
             <span className="theater-spine-rule" />
             <span className="theater-spine-zh">
               寻梦大地 · 第{chapter.no}章 · {chapter.location}
@@ -191,8 +339,8 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
                 <ArrowLeft size={14} /> 上一章
               </button>
 
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#7c7164' }}>
-                {chapter.no} / 00{NOVEL_EXCERPT_CHAPTERS.length}
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#665c50' }}>
+                {chapter.no} / 00{NOVEL_EXCERPT_CHAPTERS.length} · ← / → 键翻章
               </span>
 
               {chapterIdx < NOVEL_EXCERPT_CHAPTERS.length - 1 ? (
@@ -221,7 +369,7 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
           <aside className="theater-marginalia" aria-label="古籍边注">
             <div className="theater-marg-head">
               <BookOpen size={13} color="#b4472b" />
-              <span>MARGINALIA // 页边批注</span>
+              <span>页边批注 // 古籍注疏</span>
             </div>
 
             {activeNote ? (
@@ -251,17 +399,81 @@ export const NovelReaderTheater: React.FC<NovelReaderTheaterProps> = ({
                 <button
                   key={m.id}
                   type="button"
-                  className={`theater-marg-chip ${activeNote?.id === m.id ? 'is-active' : ''}`}
-                  onClick={() => setActiveNote(m)}
+                  className={`theater-marg-chip ${activeNote?.id === m.id ? 'is-active' : ''} ${readNoteIds.has(m.id) ? 'is-read' : ''}`}
+                  onClick={() => selectNote(m, false)}
                 >
                   <span>{m.term}</span>
-                  <span>→</span>
+                  <span>{activeNote?.id === m.id ? '当前' : readNoteIds.has(m.id) ? '已阅' : '→'}</span>
                 </button>
               ))}
             </div>
           </aside>
         </div>
       </div>
+
+      {/* <=1080px 窄屏古籍批注浮卡（点击正文批注词条即刻弹出，无需下翻页面） */}
+      {mobileNoteOpen && activeNote && (
+        <div
+          className="theater-mobile-marg-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`古籍批注：${activeNote.title}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileNoteOpen(false);
+          }}
+        >
+          <div className="theater-mobile-marg-sheet">
+            <div className="theater-mobile-marg-bar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <BookOpen size={13} color="#b4472b" />
+                <span className="theater-marg-plate">{activeNote.plate}</span>
+              </div>
+              <button
+                type="button"
+                className="theater-mobile-marg-close"
+                aria-label="关闭批注浮卡"
+                onClick={() => setMobileNoteOpen(false)}
+              >
+                <X size={15} /> 关闭
+              </button>
+            </div>
+
+            <h4>{activeNote.title}</h4>
+            <p>{activeNote.body}</p>
+
+            <div className="theater-mobile-marg-actions">
+              {activeNote.archiveHint ? (
+                <button
+                  type="button"
+                  className="flagship-nav-btn flagship-nav-btn--solid"
+                  onClick={() => {
+                    setMobileNoteOpen(false);
+                    onEnterArchive(activeNote.archiveHint as QuickEntityRef);
+                  }}
+                >
+                  深挖档案馆 <ArrowUpRight size={13} />
+                </button>
+              ) : (
+                <span style={{ fontSize: 11.5, color: '#665c50' }}>按 Esc 或点外部关闭</span>
+              )}
+
+              <div style={{ display: 'flex', gap: 6 }}>
+                {chapter.marginalia.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`theater-ch-pill ${activeNote.id === m.id ? 'is-active' : ''}`}
+                    style={{ border: '1px solid rgba(23,19,15,0.2)', padding: '3px 8px' }}
+                    onClick={() => selectNote(m, false)}
+                  >
+                    {m.term}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -37,7 +37,16 @@ const forbiddenSecrets = [
   'ARC-BIB-002',
   'ARC-BIB-003',
   'CORE-APEX-000',
-  'SPECIMEN-001'
+  'SPECIMEN-001',
+  '001 号实验室遗址',
+  '【密级】红伶族 · 朱红戏楼',
+  '【密级】第二文明战败巨擘'
+];
+
+const forbiddenStudioTokens = [
+  'xunmeng-studio-guide-v1',
+  '档案工坊与后续文件接入中心',
+  'StudioGuideDrawer'
 ];
 
 let leaked = false;
@@ -46,6 +55,12 @@ for (const file of jsFiles) {
   for (const token of forbiddenSecrets) {
     if (content.includes(token)) {
       console.error(`[public-guard] 检测到密级关键词泄露于 ${file}: ${token}`);
+      leaked = true;
+    }
+  }
+  for (const token of forbiddenStudioTokens) {
+    if (content.includes(token)) {
+      console.error(`[public-guard] 检测到 Studio 引导/工坊代码泄露于 ${file}: ${token}`);
       leaked = true;
     }
   }

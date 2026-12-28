@@ -366,7 +366,7 @@ export const CharacterMedallionNode: React.FC<{
         cursor: 'pointer',
         transition: 'opacity 0.25s ease'
       }}
-      data-cursor-label="NODE"
+      data-cursor-label="星辰"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onPointerDown={onPointerDown}

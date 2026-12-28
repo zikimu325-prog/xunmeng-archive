@@ -18,6 +18,17 @@ interface SearchHit {
   subtitle: string;
 }
 
+const QUICK_SUGGESTIONS = [
+  '林希',
+  '肖芸',
+  '游沙城',
+  '暗阶',
+  '远构之门',
+  '戒律空庭',
+  '维嘉尔罗',
+  '安娜 ca003'
+];
+
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   open,
   onClose,
@@ -25,15 +36,34 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onNavigateEntity
 }) => {
   const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const { dreamLevel, triggerSearchCodeWord } = useDreamEggs();
 
   useEffect(() => {
     if (open) {
       setQuery('');
+      setSelectedIndex(0);
       setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, [open, onClose]);
 
   const hits = useMemo<SearchHit[]>(() => {
     const q = query.trim().toLowerCase();
@@ -96,6 +126,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     return results.slice(0, 28);
   }, [dataset, query]);
 
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    const activeEl = listRef.current.querySelector<HTMLElement>(
+      `[data-hit-index="${selectedIndex}"]`
+    );
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [open, selectedIndex, hits.length]);
+
   if (!open) return null;
 
   const iconForKind = (kind: QuickEntityRef['kind']) => {
@@ -144,76 +182,150 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               }
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
-              if (e.key === 'Enter' && hits[0]) {
-                onNavigateEntity(hits[0].ref);
+              if (e.key === 'Escape') {
                 onClose();
+                return;
+              }
+              if (e.key === 'ArrowDown' && hits.length > 0) {
+                e.preventDefault();
+                setSelectedIndex((prev) => (prev + 1) % hits.length);
+                return;
+              }
+              if (e.key === 'ArrowUp' && hits.length > 0) {
+                e.preventDefault();
+                setSelectedIndex((prev) => (prev - 1 + hits.length) % hits.length);
+                return;
+              }
+              if (e.key === 'Enter' && hits.length > 0) {
+                e.preventDefault();
+                const target = hits[selectedIndex] ?? hits[0];
+                if (target) {
+                  onNavigateEntity(target.ref);
+                  onClose();
+                }
               }
             }}
           />
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onClose}
+            aria-label="关闭全局搜索"
+          >
             <X size={16} />
           </button>
         </div>
 
-        <div style={{ overflowY: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {!query.trim() && (
+          <div
+            style={{
+              padding: '8px 16px',
+              borderBottom: '1px solid var(--border-subtle)',
+              background: 'var(--bg-surface-2)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              flexWrap: 'wrap'
+            }}
+          >
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 10.5,
+                color: 'var(--text-muted)',
+                marginRight: 4
+              }}
+            >
+              快捷直达：
+            </span>
+            {QUICK_SUGGESTIONS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className="cat-pill"
+                onClick={() => setQuery(tag)}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div
+          ref={listRef}
+          style={{ overflowY: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 4 }}
+        >
           {hits.length === 0 ? (
             <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)' }}>
               未检索到匹配“{query}”的档案，可在设定集或工坊中新增此条目。
             </div>
           ) : (
-            hits.map((hit) => (
-              <button
-                key={hit.key}
-                type="button"
-                onClick={() => {
-                  onNavigateEntity(hit.ref);
-                  onClose();
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 11,
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  border: '1px solid transparent',
-                  background: 'transparent',
-                  textAlign: 'left',
-                  cursor: 'pointer'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'var(--bg-hover)';
-                  e.currentTarget.style.borderColor = 'var(--border-subtle)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.borderColor = 'transparent';
-                }}
-              >
-                <span style={{ marginTop: 2 }}>{iconForKind(hit.ref.kind)}</span>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{hit.title}</span>
-                    <span className="chip" style={{ fontSize: 10.5 }}>
-                      {hit.kindLabel}
-                    </span>
+            hits.map((hit, idx) => {
+              const isSelected = idx === selectedIndex;
+              return (
+                <button
+                  key={hit.key}
+                  type="button"
+                  data-hit-index={idx}
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  onClick={() => {
+                    onNavigateEntity(hit.ref);
+                    onClose();
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 11,
+                    padding: '10px 12px',
+                    borderRadius: 4,
+                    border: `1px solid ${isSelected ? 'var(--accent-signal)' : 'transparent'}`,
+                    background: isSelected ? 'var(--bg-hover)' : 'transparent',
+                    textAlign: 'left',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <span style={{ marginTop: 2 }}>{iconForKind(hit.ref.kind)}</span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{hit.title}</span>
+                      <span className="chip" style={{ fontSize: 10.5 }}>
+                        {hit.kindLabel}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: 'var(--text-muted)',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        marginTop: 2
+                      }}
+                    >
+                      {hit.subtitle}
+                    </div>
                   </div>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: 'var(--text-muted)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      marginTop: 2
-                    }}
-                  >
-                    {hit.subtitle}
-                  </div>
-                </div>
-              </button>
-            ))
+                </button>
+              );
+            })
           )}
+        </div>
+
+        <div
+          style={{
+            padding: '7px 16px',
+            borderTop: '1px solid var(--border-subtle)',
+            background: 'var(--bg-surface-2)',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 10.5,
+            color: 'var(--text-muted)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 12
+          }}
+        >
+          <span>↑ ↓ 选择条目 · Enter 打开档案 · Esc 关闭</span>
+          <span>共 {hits.length} 条命中</span>
         </div>
       </div>
     </div>

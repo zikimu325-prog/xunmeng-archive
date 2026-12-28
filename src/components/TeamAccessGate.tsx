@@ -52,7 +52,7 @@ export const TeamAccessGate: React.FC<TeamAccessGateProps> = ({ onUnlocked }) =>
             marginBottom: 10
           }}
         >
-          SOMNITERRA // RESTRICTED WORKSPACE
+          SOMNITERRA · 内部创作工作台
         </div>
         <h1
           style={{
@@ -71,7 +71,7 @@ export const TeamAccessGate: React.FC<TeamAccessGateProps> = ({ onUnlocked }) =>
 
         <form onSubmit={handleSubmit} className="form-grid">
           <label className="form-label">
-            TEAM PASSCODE // 访问口令
+            团队访问口令
             <div style={{ position: 'relative' }}>
               <Lock
                 size={14}
@@ -125,8 +125,8 @@ export const TeamAccessGate: React.FC<TeamAccessGateProps> = ({ onUnlocked }) =>
             justifyContent: 'space-between'
           }}
         >
-          <span>MODE: TEAM STUDIO</span>
-          <span>SOMNITERRA ARCHIVE</span>
+          <span>运行模式：团队创作工作台</span>
+          <span>《寻梦大地》档案中枢</span>
         </div>
       </div>
     </div>

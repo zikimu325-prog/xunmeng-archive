@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react';
 import { ARO_EXCHANGE_ITEMS } from '../data/globeData';
 import { useDreamEggs } from './DreamEggsContext';
@@ -11,7 +11,26 @@ interface TickerRowState {
   rumor: string;
   history: number[];
   deltaPct: number;
+  lastStepDir: 'up' | 'down' | 'flat';
+  flashTick: number;
 }
+
+interface CrisisBriefing {
+  id: number;
+  city: string;
+  reason: string;
+  shockPct: string;
+  isCrash: boolean;
+}
+
+const CRISIS_REASONS = [
+  '沙匪夜袭绿洲补给线，商队武装护送费翻倍',
+  '阿罗城「投资人」提前发起连环债权清算',
+  '黑沙暴封锁南疆主道，净水与铅印配额骤紧',
+  '游沙城主失踪流言升级，白契贴水率剧烈震荡',
+  '北裂谷古沙铁矿脉传出塌方与走私断供',
+  '浊海季风携带畸变孢子北侵，滤水车队全线绕道'
+];
 
 function SparklineSvg({ data, up }: { data: number[]; up: boolean }) {
   if (data.length < 2) return null;
@@ -39,6 +58,8 @@ function SparklineSvg({ data, up }: { data: number[]; up: boolean }) {
 export const AroExchangeTicker: React.FC = () => {
   const { reportCrisisClick } = useDreamEggs();
   const [crashFlash, setCrashFlash] = useState(false);
+  const [briefing, setBriefing] = useState<CrisisBriefing | null>(null);
+  const crisisSeqRef = useRef(0);
 
   const [rows, setRows] = useState<TickerRowState[]>(() =>
     ARO_EXCHANGE_ITEMS.map((item) => {
@@ -49,7 +70,13 @@ export const AroExchangeTicker: React.FC = () => {
         history.push(Number(cur.toFixed(2)));
       }
       const deltaPct = ((cur - item.base) / item.base) * 100;
-      return { ...item, history, deltaPct };
+      return {
+        ...item,
+        history,
+        deltaPct,
+        lastStepDir: 'flat',
+        flashTick: 0
+      };
     })
   );
 
@@ -64,7 +91,14 @@ export const AroExchangeTicker: React.FC = () => {
           );
           const nextHist = [...row.history.slice(-17), Number(nextVal.toFixed(2))];
           const deltaPct = ((nextVal - row.base) / row.base) * 100;
-          return { ...row, history: nextHist, deltaPct };
+          const stepDiff = nextVal - last;
+          return {
+            ...row,
+            history: nextHist,
+            deltaPct,
+            lastStepDir: Math.abs(stepDiff) < 0.01 ? 'flat' : stepDiff > 0 ? 'up' : 'down',
+            flashTick: row.flashTick + 1
+          };
         })
       );
     }, 2200);
@@ -73,18 +107,48 @@ export const AroExchangeTicker: React.FC = () => {
 
   const triggerCrisis = () => {
     const triggeredCrashEgg = reportCrisisClick();
-    setRows((prev) =>
-      prev.map((row) => {
-        const last = row.history[row.history.length - 1] ?? row.base;
-        const shock = triggeredCrashEgg
-          ? 0.52 + Math.random() * 0.14
-          : 0.72 + Math.random() * 0.55;
-        const nextVal = Math.max(0.4, last * shock);
-        const nextHist = [...row.history.slice(-17), Number(nextVal.toFixed(2))];
-        const deltaPct = ((nextVal - row.base) / row.base) * 100;
-        return { ...row, history: nextHist, deltaPct };
-      })
-    );
+    crisisSeqRef.current += 1;
+    const seq = crisisSeqRef.current;
+
+    const targetRowIdx = Math.floor(Math.random() * rows.length);
+    const reason = CRISIS_REASONS[(seq - 1 + Math.floor(Math.random() * 2)) % CRISIS_REASONS.length];
+
+    let pickedCity = rows[targetRowIdx]?.city ?? '游沙城';
+    let pickedShockStr = '-18.0%';
+
+    const nextRows = rows.map((row, idx) => {
+      const last = row.history[row.history.length - 1] ?? row.base;
+      const shock = triggeredCrashEgg
+        ? 0.52 + Math.random() * 0.14
+        : idx === targetRowIdx
+        ? 0.64 + Math.random() * 0.22
+        : 0.78 + Math.random() * 0.44;
+      const nextVal = Math.max(0.4, last * shock);
+      const nextHist = [...row.history.slice(-17), Number(nextVal.toFixed(2))];
+      const deltaPct = ((nextVal - row.base) / row.base) * 100;
+      const stepPct = ((nextVal - last) / Math.max(0.1, last)) * 100;
+      if (idx === targetRowIdx) {
+        pickedCity = row.city;
+        pickedShockStr = `${stepPct >= 0 ? '+' : ''}${stepPct.toFixed(1)}%`;
+      }
+      return {
+        ...row,
+        history: nextHist,
+        deltaPct,
+        lastStepDir: nextVal >= last ? ('up' as const) : ('down' as const),
+        flashTick: row.flashTick + 1
+      };
+    });
+
+    setRows(nextRows);
+    setBriefing({
+      id: seq,
+      city: pickedCity,
+      reason,
+      shockPct: pickedShockStr,
+      isCrash: triggeredCrashEgg
+    });
+
     if (triggeredCrashEgg) {
       setCrashFlash(true);
       window.setTimeout(() => setCrashFlash(false), 2600);
@@ -93,10 +157,10 @@ export const AroExchangeTicker: React.FC = () => {
 
   return (
     <div className="panel panel-pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--accent-signal)', letterSpacing: '0.14em' }}>
-            ARO EXCHANGE // 彩绸汇牌 · 实时汇率博弈
+            阿罗城汇牌 // 彩绸实时汇率博弈
           </div>
           <h3 style={{ fontFamily: 'var(--font-display)', margin: '3px 0 0', fontSize: 17 }}>
             阿罗城 · 城邦信用与清算汇牌
@@ -112,23 +176,59 @@ export const AroExchangeTicker: React.FC = () => {
         </button>
       </div>
 
+      {briefing && (
+        <div
+          key={briefing.id}
+          className={`aro-crisis-alert ${briefing.isCrash ? 'is-crash' : ''}`}
+          role="status"
+        >
+          <span className="aro-crisis-badge">
+            {briefing.isCrash ? '连锁挤兑警报' : `突发异动 #${briefing.id}`}
+          </span>
+          <span className="aro-crisis-body">
+            <strong>{briefing.city}</strong> 信用指数瞬时波动{' '}
+            <strong style={{ fontFamily: 'var(--font-mono)' }}>{briefing.shockPct}</strong>：{briefing.reason}
+          </span>
+        </div>
+      )}
+
       <div style={{ borderTop: '2px solid var(--text-primary)' }}>
         {rows.map((row) => {
           const cur = row.history[row.history.length - 1] ?? row.base;
           const up = row.deltaPct >= 0;
+          const flashClass =
+            row.lastStepDir === 'up'
+              ? 'is-tick-up'
+              : row.lastStepDir === 'down'
+              ? 'is-tick-down'
+              : '';
           return (
-            <div key={row.city} className={`ticker-row ${crashFlash ? 'is-crash' : ''}`}>
-              <div>
+            <div
+              key={row.city}
+              className={`ticker-row ${crashFlash ? 'is-crash' : ''}`}
+            >
+              <div className="ticker-cell-city">
                 <div style={{ fontWeight: 700, fontSize: 13 }}>{row.city}</div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>
                   {row.pair}
                 </div>
               </div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13 }}>
+
+              <div
+                key={`val-${row.city}-${row.flashTick}`}
+                className={`ticker-cell-val ticker-val-flash ${flashClass}`}
+                style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13 }}
+              >
                 {cur.toFixed(1)}
               </div>
-              <SparklineSvg data={row.history} up={up} />
+
+              <div className="ticker-cell-spark">
+                <SparklineSvg data={row.history} up={up} />
+              </div>
+
               <div
+                key={`pct-${row.city}-${row.flashTick}`}
+                className={`ticker-cell-delta ticker-val-flash ${flashClass}`}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -143,7 +243,8 @@ export const AroExchangeTicker: React.FC = () => {
                 {up ? '+' : ''}
                 {row.deltaPct.toFixed(1)}%
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+
+              <div className="ticker-cell-rumor">
                 {row.rumor}
               </div>
             </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   Dices,
+  Edit3,
   Flame,
   Gamepad2,
   Globe2,
@@ -41,22 +42,15 @@ import {
   PLACE_NAME_DICTIONARY
 } from '../data/namingData';
 import { PROJECT_META } from '../data/projectMeta';
-import { IS_PUBLIC_SITE } from '../config/siteMode';
+import { IS_PUBLIC_SITE, IS_STUDIO_SITE } from '../config/siteMode';
+import { STUDIO_BACK_CARDS } from '../config/studioSecretData';
+import { StudioInlineHint } from './studio/StudioInlineHint';
 import { useDreamEggs } from './DreamEggsContext';
 import { PhaseFoldCanvas } from './PhaseFoldCanvas';
 import { YoushaOrbitCanvas } from './YoushaOrbitCanvas';
 import { AroExchangeTicker } from './AroExchangeTicker';
 
-interface WorldviewStudioViewProps {
-  dataset: ArchiveDataset;
-  creatorMode: boolean;
-  onSelectEntity: (ref: QuickEntityRef) => void;
-  onAddTimelineEvent: (ev: TimelineEvent) => void;
-  onAddCustomModule: (mod: CustomWorldModule) => void;
-  onDeleteCustomModule: (id: string) => void;
-}
-
-type WorldTab =
+export type WorldTab =
   | 'cosmology'
   | 'power'
   | 'factions'
@@ -65,13 +59,44 @@ type WorldTab =
   | 'game'
   | 'modules';
 
+interface WorldviewStudioViewProps {
+  dataset: ArchiveDataset;
+  creatorMode: boolean;
+  onSelectEntity: (ref: QuickEntityRef) => void;
+  requestedTab?: { tab: WorldTab; nonce: number } | null;
+  onAddTimelineEvent: (ev: TimelineEvent) => void;
+  onUpdateTimelineEvent?: (ev: TimelineEvent) => void;
+  onDeleteTimelineEvent?: (evId: string) => void;
+  onAddCustomModule: (mod: CustomWorldModule) => void;
+  onUpdateCustomModule?: (mod: CustomWorldModule) => void;
+  onDeleteCustomModule: (id: string) => void;
+  studioSpotlight?: string | null;
+  onOpenStudioGuide?: (workflowId: string) => void;
+}
+
+const CANON_ANGEL_PATTERN = /天使|戒律空庭|惩戒院|Curia\s*Disciplinae/i;
+
+function parseListTags(raw: string, fallback: string[] = []): string[] {
+  const list = raw
+    .split(/[,，、\s]+/)
+    .map((t) => t.trim().replace(/^#/, ''))
+    .filter(Boolean);
+  return list.length > 0 ? Array.from(new Set(list)) : fallback;
+}
+
 export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
   dataset,
   creatorMode,
   onSelectEntity,
+  requestedTab,
   onAddTimelineEvent,
+  onUpdateTimelineEvent,
+  onDeleteTimelineEvent,
   onAddCustomModule,
-  onDeleteCustomModule
+  onUpdateCustomModule,
+  onDeleteCustomModule,
+  studioSpotlight,
+  onOpenStudioGuide
 }) => {
   const [activeTab, setActiveTab] = useState<WorldTab>('cosmology');
   const [eggSide, setEggSide] = useState<'front' | 'back'>('front');
@@ -92,21 +117,61 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
     { track: '体系甲 · 古生朝遗民', name: '阿罗的 塞赫美', sub: 'Sekhmet · 武装清算队队长' }
   ]);
 
-  // 新增编年史表单
+  // 新增 & 编辑编年史表单
   const [showAddTimeline, setShowAddTimeline] = useState(false);
   const [tlEra, setTlEra] = useState('新历纪元');
   const [tlYear, setTlYear] = useState('');
   const [tlTitle, setTlTitle] = useState('');
   const [tlScope, setTlScope] = useState<'world' | 'novel' | 'game'>('world');
+  const [tlTags, setTlTags] = useState('');
+  const [tlCreatorSecret, setTlCreatorSecret] = useState(false);
   const [tlSummary, setTlSummary] = useState('');
 
-  // 新增自定义世界观模块表单
+  const [editingTlId, setEditingTlId] = useState<string | null>(null);
+  const [editTlEra, setEditTlEra] = useState('');
+  const [editTlYear, setEditTlYear] = useState('');
+  const [editTlTitle, setEditTlTitle] = useState('');
+  const [editTlScope, setEditTlScope] = useState<'world' | 'novel' | 'game'>('world');
+  const [editTlTags, setEditTlTags] = useState('');
+  const [editTlSecret, setEditTlSecret] = useState(false);
+  const [editTlSummary, setEditTlSummary] = useState('');
+  const [confirmDeleteTlId, setConfirmDeleteTlId] = useState<string | null>(null);
+
+  // 新增 & 编辑自定义世界观模块表单
   const [showAddModule, setShowAddModule] = useState(false);
   const [modTitle, setModTitle] = useState('');
   const [modCategory, setModCategory] = useState('自定义设定模块');
   const [modSummary, setModSummary] = useState('');
   const [modBullets, setModBullets] = useState('');
   const [modColor, setModColor] = useState('#4CC3C8');
+  const [modCreatorSecret, setModCreatorSecret] = useState(false);
+
+  const [editingModId, setEditingModId] = useState<string | null>(null);
+  const [editModTitle, setEditModTitle] = useState('');
+  const [editModCategory, setEditModCategory] = useState('');
+  const [editModSummary, setEditModSummary] = useState('');
+  const [editModBullets, setEditModBullets] = useState('');
+  const [editModColor, setEditModColor] = useState('#4CC3C8');
+  const [editModSecret, setEditModSecret] = useState(false);
+  const [confirmDeleteModId, setConfirmDeleteModId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (requestedTab?.tab) {
+      setActiveTab(requestedTab.tab);
+    }
+  }, [requestedTab?.nonce, requestedTab?.tab]);
+
+  useEffect(() => {
+    if (!studioSpotlight) return;
+    if (studioSpotlight !== 'timeline-add' && studioSpotlight !== 'module-add') return;
+    const timer = window.setTimeout(() => {
+      const el = document.querySelector(
+        `[data-studio-target="${studioSpotlight}"]`
+      ) as HTMLElement | null;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [studioSpotlight, activeTab]);
 
   const activePhase = PHASE_TIERS.find((p) => p.rank === activePhaseRank) ?? PHASE_TIERS[0];
 
@@ -177,25 +242,57 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
 
   const handleCreateTimeline = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tlTitle.trim()) return;
+    if (IS_PUBLIC_SITE || !tlTitle.trim()) return;
     onAddTimelineEvent({
       id: `tl-custom-${Date.now()}`,
       era: tlEra.trim() || '自定义纪元',
-      yearLabel: tlYear.trim() || '待定年份',
+      yearLabel: tlYear.trim() || '新历待定年',
       title: tlTitle.trim(),
       scope: tlScope,
       summary: tlSummary.trim() || '待补全历史细节。',
-      tags: ['新增事件']
+      tags: parseListTags(tlTags, ['新增事件']),
+      creatorSecret: tlCreatorSecret || undefined
     });
     setTlYear('');
     setTlTitle('');
+    setTlTags('');
+    setTlCreatorSecret(false);
     setTlSummary('');
     setShowAddTimeline(false);
   };
 
+  const startEditTimeline = (ev: TimelineEvent) => {
+    if (IS_PUBLIC_SITE) return;
+    setEditingTlId(ev.id);
+    setEditTlEra(ev.era);
+    setEditTlYear(ev.yearLabel);
+    setEditTlTitle(ev.title);
+    setEditTlScope(ev.scope);
+    setEditTlTags(ev.tags.join(', '));
+    setEditTlSecret(Boolean(ev.creatorSecret));
+    setEditTlSummary(ev.summary);
+    setConfirmDeleteTlId(null);
+  };
+
+  const submitEditTimeline = (e: React.FormEvent, ev: TimelineEvent) => {
+    e.preventDefault();
+    if (IS_PUBLIC_SITE || !onUpdateTimelineEvent || !editTlTitle.trim()) return;
+    onUpdateTimelineEvent({
+      ...ev,
+      era: editTlEra.trim() || ev.era,
+      yearLabel: editTlYear.trim() || ev.yearLabel,
+      title: editTlTitle.trim(),
+      scope: editTlScope,
+      summary: editTlSummary.trim() || ev.summary,
+      tags: parseListTags(editTlTags, ev.tags),
+      creatorSecret: editTlSecret || undefined
+    });
+    setEditingTlId(null);
+  };
+
   const handleCreateModule = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!modTitle.trim()) return;
+    if (IS_PUBLIC_SITE || !modTitle.trim()) return;
     onAddCustomModule({
       id: `mod-custom-${Date.now()}`,
       title: modTitle.trim(),
@@ -206,25 +303,67 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean),
-      accentColor: modColor
+      accentColor: modColor,
+      creatorSecret: modCreatorSecret || undefined
     });
     setModTitle('');
     setModSummary('');
     setModBullets('');
+    setModCreatorSecret(false);
     setShowAddModule(false);
+  };
+
+  const startEditModule = (mod: CustomWorldModule) => {
+    if (IS_PUBLIC_SITE) return;
+    setEditingModId(mod.id);
+    setEditModTitle(mod.title);
+    setEditModCategory(mod.category);
+    setEditModSummary(mod.summary);
+    setEditModBullets(mod.bullets.join('\n'));
+    setEditModColor(mod.accentColor || '#4CC3C8');
+    setEditModSecret(Boolean(mod.creatorSecret));
+    setConfirmDeleteModId(null);
+  };
+
+  const submitEditModule = (e: React.FormEvent, mod: CustomWorldModule) => {
+    e.preventDefault();
+    if (IS_PUBLIC_SITE || !onUpdateCustomModule || !editModTitle.trim()) return;
+    onUpdateCustomModule({
+      ...mod,
+      title: editModTitle.trim(),
+      category: editModCategory.trim() || mod.category,
+      summary: editModSummary.trim() || mod.summary,
+      bullets: editModBullets
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean),
+      accentColor: editModColor,
+      creatorSecret: editModSecret || undefined
+    });
+    setEditingModId(null);
   };
 
   return (
     <div className="page-container">
       <div className="section-header">
         <div>
-          <div className="section-eyebrow">MODULAR WORLDVIEW STUDIO</div>
+          <div className="section-eyebrow">模块化世界观工坊 // 档案拼装</div>
           <h1 className="section-title">模块化世界观工作台</h1>
           <p className="section-desc">
             已全面同步 12 份源文档：覆盖残壳世界蛋正反构造、七阶五相法与命数刻度、六大流派、十强矛盾矩阵、纪元编年史、全境译名词典与生朝漠随机起名器。
           </p>
         </div>
       </div>
+
+      {IS_STUDIO_SITE && (
+        <StudioInlineHint
+          workflowId={activeTab === 'modules' ? 'wf-08-custom-module' : 'wf-07-timeline-event'}
+          secondaryWorkflowIds={
+            activeTab === 'modules' ? ['wf-07-timeline-event'] : ['wf-08-custom-module']
+          }
+          onOpenGuide={onOpenStudioGuide}
+        />
+      )}
 
       {/* 模块切换标签 */}
       <div className="tab-bar">
@@ -313,7 +452,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             </div>
 
             {eggSide === 'front' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
+              <div className="wv-grid-2">
                 {[
                   {
                     dir: '天顶 · Oculus Caeli',
@@ -391,7 +530,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                 ))}
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14 }}>
+              <div className="wv-grid-3">
                 {[
                   {
                     title: '正面逃亡者 & 暗阶落足口',
@@ -408,25 +547,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                     markerId: 'mk-back-mutualaid',
                     text: '不知因何坠落背面的脆弱普通凡人，凭一台反复修补的老式破挂钟硬划昼夜，教永夜出生的孩子写下“太阳”“麦田”“春天”。'
                   },
-                  ...(creatorMode
-                    ? [
-                        {
-                          title: '【密级】红伶族 · 朱红戏楼',
-                          markerId: 'mk-back-redopera',
-                          text: '体覆暗红瓷釉纹理戴微笑戏面的暗夜异族，通过日夜排演古废墟情绪戏剧锚定神智，亦可拿童年记忆交易暗阶地图。'
-                        },
-                        {
-                          title: '【密级】第二文明战败巨擘',
-                          markerId: 'mk-back-ancients',
-                          text: '鹰族等灭绝霸主末代易相/恒相强者隐居荧光渊液裂谷，连域主皆须礼让三分，是后期终战可争取的惊天暗手。'
-                        },
-                        {
-                          title: '【密级】001 号实验室遗址',
-                          markerId: 'mk-back-001lab',
-                          text: '域主于暗阶最深处掘出蕴含恶神“初”灵魂印记的不朽尸体，以此衍生看似零副作用、实则剥夺做梦权的完美生命体异变之法。'
-                        }
-                      ]
-                    : [])
+                  ...(!IS_PUBLIC_SITE && creatorMode ? STUDIO_BACK_CARDS : [])
                 ].map((b) => (
                   <div
                     key={b.title}
@@ -440,7 +561,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                       gap: 8
                     }}
                   >
-                    <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: '#c8b8f5' }}>
+                    <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16, color: 'var(--accent-abyss)' }}>
                       {b.title}
                     </strong>
                     <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.75 }}>
@@ -466,7 +587,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--accent-signal)', letterSpacing: '0.16em' }}>
-                  MULTIVERSE SPECIFICATION // OUTER LAWS &amp; WORLD-EGG CYCLES
+                  多元宇宙规范 // 外规则与世界蛋周期
                 </div>
                 <h2 style={{ fontFamily: 'var(--font-display)', margin: '3px 0 0', fontSize: 20, fontWeight: 800 }}>
                   多元宇宙外规则四要素、三级泡域与世界蛋五大生命周期
@@ -476,23 +597,16 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             </div>
 
             {/* 外规则四要素转化栏 */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', border: '1px solid var(--border-medium)', marginBottom: 16 }}>
+            <div className="wv-grid-4-strip">
               {[
                 { idx: '01', name: '命数', en: 'FATUM / VITA-SPAN', desc: '生命与自由意志的综合存在权重（寿元 × 神智 × 意志 × 底层能量）' },
                 { idx: '02', name: '熵', en: 'ENTROPY', desc: '系统无序度与衰变趋势（驱动自然相解构与世界蛋走向化石期）' },
                 { idx: '03', name: '维数', en: 'DIMENSION', desc: '广义时空维度（高/中/低三级泡域、北境高维抛射、远构之门与时间梦相）' },
                 { idx: '04', name: '存在性', en: 'EXISTENTIA', desc: '等价转化铁律（创造本质上是转化，一切奇迹须支付等量命数或熵增）' }
-              ].map((law, idx) => (
-                <div
-                  key={law.idx}
-                  style={{
-                    padding: '14px 15px',
-                    borderRight: idx < 3 ? '1px solid var(--border-subtle)' : 'none',
-                    background: 'var(--bg-surface-2)'
-                  }}
-                >
+              ].map((law) => (
+                <div key={law.idx} className="wv-grid-4-cell">
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--accent-signal)' }}>
-                    LAW {law.idx} // {law.en}
+                    法则 {law.idx} // {law.en}
                   </div>
                   <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 800, margin: '4px 0' }}>
                     {law.name}
@@ -505,13 +619,13 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             </div>
 
             {/* 世界蛋五大生命周期横条 */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8, marginBottom: 14 }}>
+            <div className="wv-grid-5">
               {[
-                { stage: 'STAGE 01', name: '胚泡期', note: '混沌能量液球与雏形星尘，无常规碳基生命' },
-                { stage: 'STAGE 02', name: '全壳期', note: '浊海 360° 封死无天窗，演化永恒无光地热生态' },
-                { stage: 'STAGE 03', name: '残壳 / 破窗期', note: '《寻梦大地》现阶段！顶部破天窗透入蛋外巨阳光热', active: true },
-                { stage: 'STAGE 04', name: '孵化 / 裂变期', note: '良性升华高维种子，或惨烈流产碎裂成散乱星球' },
-                { stage: 'STAGE 05', name: '死壳 / 化石期', note: '浊海石化如中空神明头骨，沦为大文明拾荒矿场' }
+                { stage: '阶段 01', name: '胚泡期', note: '混沌能量液球与雏形星尘，无常规碳基生命' },
+                { stage: '阶段 02', name: '全壳期', note: '浊海 360° 封死无天窗，演化永恒无光地热生态' },
+                { stage: '阶段 03', name: '残壳 / 破窗期', note: '《寻梦大地》现阶段！顶部破天窗透入蛋外巨阳光热', active: true },
+                { stage: '阶段 04', name: '孵化 / 裂变期', note: '良性升华高维种子，或惨烈流产碎裂成散乱星球' },
+                { stage: '阶段 05', name: '死壳 / 化石期', note: '浊海石化如中空神明头骨，沦为大文明拾荒矿场' }
               ].map((st) => (
                 <div
                   key={st.stage}
@@ -532,11 +646,11 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             </div>
 
             {/* 三级泡域简明对照 */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+            <div className="wv-grid-3">
               {[
-                { code: 'HIGH-TIER BUBBLE', title: '高位泡 · 理线者与世界线梭', desc: '时间非单向、因果数学具象化；理线者编织修剪世界线，升维余波即可引发跨星系海啸。' },
-                { code: 'MID-TIER BUBBLE', title: '中位泡 · 大文明与“中层缸”', desc: '1% 星海密集区与跨泡隧穿管道；贯生衔尾蛇引发“中层缸穹破”，致端木玖跌入低位泡。' },
-                { code: 'LOW-TIER BUBBLE', title: '低位泡 · 灵梦世界与失调镜界面', desc: '偏远独立透明琥珀，包裹多蛋恒星系；失调镜界面紧贴低位泡内壁膜缘监测世界线。' }
+                { code: '高位泡域', title: '高位泡 · 理线者与世界线梭', desc: '时间非单向、因果数学具象化；理线者编织修剪世界线，升维余波即可引发跨星系海啸。' },
+                { code: '中位泡域', title: '中位泡 · 大文明与“中层缸”', desc: '1% 星海密集区与跨泡隧穿管道；贯生衔尾蛇引发“中层缸穹破”，致端木玖跌入低位泡。' },
+                { code: '低位泡域', title: '低位泡 · 灵梦世界与失调镜界面', desc: '偏远独立透明琥珀，包裹多蛋恒星系；失调镜界面紧贴低位泡内壁膜缘监测世界线。' }
               ].map((b) => (
                 <div
                   key={b.code}
@@ -571,14 +685,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
               </p>
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-                gap: 8,
-                marginBottom: 16
-              }}
-            >
+            <div className="wv-grid-7">
               {PHASE_TIERS.map((tier) => (
                 <button
                   key={tier.rank}
@@ -593,7 +700,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                   }}
                 >
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: tier.color }}>
-                    {tier.rank === 0 ? 'BASE' : `TIER 0${tier.rank}`}
+                    {tier.rank === 0 ? '基准态' : `第 0${tier.rank} 阶`}
                   </div>
                   <div style={{ fontFamily: 'var(--font-serif)', fontSize: 16, fontWeight: 700, margin: '3px 0' }}>
                     {tier.name}
@@ -606,14 +713,12 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             </div>
 
             <div
+              className="wv-split-detail"
               style={{
                 padding: 18,
                 borderRadius: 0,
                 background: 'var(--bg-surface-2)',
-                border: `1px solid ${activePhase.color}`,
-                display: 'grid',
-                gridTemplateColumns: '1.35fr 1fr',
-                gap: 18
+                border: `1px solid ${activePhase.color}`
               }}
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -657,12 +762,12 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
           </div>
 
           {/* 当代六大相力融合流派 & 大脑黑箱四大意识规则 */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', gap: 18 }}>
+          <div className="wv-split-detail">
             <div className="panel panel-pad">
               <h3 style={{ fontFamily: 'var(--font-serif)', margin: '0 0 12px', fontSize: 18 }}>
                 当代六大相力融合流派
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="wv-grid-2">
                 {FUSION_SCHOOLS.map((sc) => (
                   <div
                     key={sc.id}
@@ -784,7 +889,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                   <div>
                     <div style={{ fontFamily: 'var(--font-display)', fontSize: 10.5, letterSpacing: '0.14em', color: fac.color }}>
-                      {fac.westernProperName ?? fac.englishName ?? 'MAJOR POWER'}
+                      {fac.westernProperName ?? fac.englishName ?? '核心大势力'}
                     </div>
                     <h3 style={{ fontFamily: 'var(--font-serif)', margin: '2px 0 0', fontSize: 19 }}>
                       {fac.name}
@@ -816,7 +921,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                   )}
                 </div>
 
-                {creatorMode && fac.creatorSecretNote && (
+                {!IS_PUBLIC_SITE && creatorMode && fac.creatorSecretNote && (
                   <div
                     style={{
                       padding: '9px 11px',
@@ -900,7 +1005,10 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             {!IS_PUBLIC_SITE && (
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                data-studio-target="timeline-add"
+                className={`btn btn-primary btn-sm ${
+                  studioSpotlight === 'timeline-add' ? 'studio-spotlight-ring' : ''
+                }`}
                 onClick={() => setShowAddTimeline((v) => !v)}
               >
                 <Plus size={14} /> 新增纪元事件
@@ -908,21 +1016,28 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             )}
           </div>
 
-          {showAddTimeline && (
+          {!IS_PUBLIC_SITE && showAddTimeline && (
             <form className="panel panel-pad form-grid" style={{ marginBottom: 18 }} onSubmit={handleCreateTimeline}>
               <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16 }}>
                 向编年史添加新节点
               </strong>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+              {CANON_ANGEL_PATTERN.test(`${tlTitle} ${tlTags} ${tlSummary}`) && (
+                <div className="canon-guard-notice">
+                  <strong>正典视觉提醒：</strong>
+                  天使与惩戒院（Curia Disciplinae）成员特征为苍白/冷玉皙白皮肤与背部天生双翼纹样，严禁出现羽毛翅膀描写。
+                </div>
+              )}
+              <div className="wv-grid-3">
                 <label className="form-label">
                   所属纪元
                   <input className="input" value={tlEra} onChange={(e) => setTlEra(e.target.value)} />
                 </label>
                 <label className="form-label">
-                  年份标注（如 新历 1425 年）
+                  年份标注（建议格式：新历 1425 年 / 新历前 1300 年）
                   <input
                     className="input"
                     required
+                    placeholder="例如：新历 1425 年"
                     value={tlYear}
                     onChange={(e) => setTlYear(e.target.value)}
                   />
@@ -940,15 +1055,27 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                   </select>
                 </label>
               </div>
-              <label className="form-label">
-                事件标题 *
-                <input
-                  className="input"
-                  required
-                  value={tlTitle}
-                  onChange={(e) => setTlTitle(e.target.value)}
-                />
-              </label>
+              <div className="wv-grid-2">
+                <label className="form-label">
+                  事件标题 *
+                  <input
+                    className="input"
+                    required
+                    placeholder="例如：学院城北门黑市清剿夜"
+                    value={tlTitle}
+                    onChange={(e) => setTlTitle(e.target.value)}
+                  />
+                </label>
+                <label className="form-label">
+                  标签（逗号分隔）
+                  <input
+                    className="input"
+                    placeholder="例如：北林区, 学院城, 转折点"
+                    value={tlTags}
+                    onChange={(e) => setTlTags(e.target.value)}
+                  />
+                </label>
+              </div>
               <label className="form-label">
                 事件概述
                 <textarea
@@ -956,6 +1083,24 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                   value={tlSummary}
                   onChange={(e) => setTlSummary(e.target.value)}
                 />
+              </label>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer'
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={tlCreatorSecret}
+                  onChange={(e) => setTlCreatorSecret(e.target.checked)}
+                />
+                <Lock size={12} color="var(--accent-abyss)" />
+                <span>标记为创作者密级锚点（Public 公开版自动隐藏）</span>
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="submit" className="btn btn-primary btn-sm">
@@ -973,29 +1118,203 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
           )}
 
           <div className="timeline-list">
-            {filteredTimeline.map((ev) => (
-              <div key={ev.id} className="timeline-card">
-                <div className="timeline-dot" />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                  <span className="chip chip-gold">{ev.yearLabel}</span>
-                  <span className="chip">{ev.era}</span>
-                  <span className="chip chip-phase">
-                    {ev.scope === 'world' ? '世界史' : ev.scope === 'novel' ? '小说线' : '游戏线'}
-                  </span>
-                  {ev.creatorSecret && (
-                    <span className="chip chip-abyss">
-                      <Lock size={10} /> 上帝密级锚点
-                    </span>
+            {filteredTimeline.map((ev) => {
+              const isEditingThis = !IS_PUBLIC_SITE && editingTlId === ev.id;
+              return (
+                <div key={ev.id} className="timeline-card">
+                  <div className="timeline-dot" />
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                      marginBottom: 6
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="chip chip-gold">{ev.yearLabel}</span>
+                      <span className="chip">{ev.era}</span>
+                      <span className="chip chip-phase">
+                        {ev.scope === 'world' ? '世界史' : ev.scope === 'novel' ? '小说线' : '游戏线'}
+                      </span>
+                      {ev.creatorSecret && (
+                        <span className="chip chip-abyss">
+                          <Lock size={10} /> 上帝密级锚点
+                        </span>
+                      )}
+                    </div>
+
+                    {!IS_PUBLIC_SITE && (
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        {onUpdateTimelineEvent && (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() =>
+                              isEditingThis ? setEditingTlId(null) : startEditTimeline(ev)
+                            }
+                          >
+                            <Edit3 size={12} /> {isEditingThis ? '收起' : '编辑'}
+                          </button>
+                        )}
+                        {ev.id.startsWith('tl-custom-') &&
+                          onDeleteTimelineEvent &&
+                          (confirmDeleteTlId === ev.id ? (
+                            <span className="confirm-inline-group">
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                onClick={() => {
+                                  onDeleteTimelineEvent(ev.id);
+                                  setConfirmDeleteTlId(null);
+                                }}
+                              >
+                                确认删除
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setConfirmDeleteTlId(null)}
+                              >
+                                取消
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-danger-outline"
+                              onClick={() => setConfirmDeleteTlId(ev.id)}
+                            >
+                              <Trash2 size={12} /> 删除
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {isEditingThis ? (
+                    <form className="form-grid" onSubmit={(e) => submitEditTimeline(e, ev)}>
+                      {CANON_ANGEL_PATTERN.test(`${editTlTitle} ${editTlTags} ${editTlSummary}`) && (
+                        <div className="canon-guard-notice">
+                          <strong>正典视觉提醒：</strong>
+                          天使与惩戒院（Curia Disciplinae）成员仅限苍白皮肤与天生双翼纹样，严禁羽毛翅膀描写。
+                        </div>
+                      )}
+                      <div className="wv-grid-3">
+                        <label className="form-label">
+                          所属纪元
+                          <input
+                            className="input"
+                            value={editTlEra}
+                            onChange={(e) => setEditTlEra(e.target.value)}
+                          />
+                        </label>
+                        <label className="form-label">
+                          年份标注（如 新历 1425 年）
+                          <input
+                            className="input"
+                            required
+                            value={editTlYear}
+                            onChange={(e) => setEditTlYear(e.target.value)}
+                          />
+                        </label>
+                        <label className="form-label">
+                          所属叙事线
+                          <select
+                            className="select"
+                            value={editTlScope}
+                            onChange={(e) =>
+                              setEditTlScope(e.target.value as 'world' | 'novel' | 'game')
+                            }
+                          >
+                            <option value="world">世界宏观史</option>
+                            <option value="novel">小说正传线</option>
+                            <option value="game">生朝漠游戏线</option>
+                          </select>
+                        </label>
+                      </div>
+                      <div className="wv-grid-2">
+                        <label className="form-label">
+                          事件标题 *
+                          <input
+                            className="input"
+                            required
+                            value={editTlTitle}
+                            onChange={(e) => setEditTlTitle(e.target.value)}
+                          />
+                        </label>
+                        <label className="form-label">
+                          标签（逗号分隔）
+                          <input
+                            className="input"
+                            value={editTlTags}
+                            onChange={(e) => setEditTlTags(e.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <label className="form-label">
+                        事件概述
+                        <textarea
+                          className="textarea"
+                          value={editTlSummary}
+                          onChange={(e) => setEditTlSummary(e.target.value)}
+                        />
+                      </label>
+                      <label
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          fontSize: 12,
+                          color: 'var(--text-secondary)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={editTlSecret}
+                          onChange={(e) => setEditTlSecret(e.target.checked)}
+                        />
+                        <Lock size={12} color="var(--accent-abyss)" />
+                        <span>标记为创作者密级锚点</span>
+                      </label>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button type="submit" className="btn btn-primary btn-sm">
+                          保存修改
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setEditingTlId(null)}
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <h3 style={{ fontFamily: 'var(--font-serif)', margin: '0 0 6px', fontSize: 18 }}>
+                        {ev.title}
+                      </h3>
+                      <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5, lineHeight: 1.75 }}>
+                        {ev.summary}
+                      </p>
+                      {ev.tags.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                          {ev.tags.map((t) => (
+                            <span key={t} className="chip">
+                              #{t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
-                <h3 style={{ fontFamily: 'var(--font-serif)', margin: '0 0 6px', fontSize: 18 }}>
-                  {ev.title}
-                </h3>
-                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5, lineHeight: 1.75 }}>
-                  {ev.summary}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1019,7 +1338,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+            <div className="wv-grid-3">
               {generatedNames.map((g, idx) => (
                 <div
                   key={`${g.name}-${idx}`}
@@ -1127,7 +1446,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--accent-signal)', letterSpacing: '0.14em' }}>
-                  DRAFT REFERENCE // 五大势力语言与文字谱系（早期草案 · 谨慎参考）
+                  早期草案参考 // 五大势力语言与文字谱系（谨慎参考）
                 </div>
                 <h2 style={{ fontFamily: 'var(--font-serif)', margin: '3px 0 0', fontSize: 19 }}>
                   口语、方言分支与特色书写媒介一览
@@ -1158,7 +1477,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <strong style={{ fontSize: 15, fontFamily: 'var(--font-display)' }}>{lang.polity}</strong>
-                    <span className="chip">DRAFT</span>
+                    <span className="chip">草案参考</span>
                   </div>
                   <div style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>
                     <strong>口语：</strong>{lang.spoken}
@@ -1220,7 +1539,7 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             <h2 style={{ fontFamily: 'var(--font-serif)', margin: '0 0 14px', fontSize: 19 }}>
               即拷即用 · 多平台官方宣发文案包
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14 }}>
+            <div className="wv-grid-3">
               {PROJECT_META.promoSnippets.map((snippet) => (
                 <div
                   key={snippet.id}
@@ -1268,14 +1587,19 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
       {/* 7. 自定义可扩展世界观积木模块 */}
       {activeTab === 'modules' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              像搭积木一样管理与扩充世界观专题卡（已内置《十项协议》、001号完美生命体、往日城五大群像、生朝漠气候悖论与五大区域视觉色板）。
+              {IS_PUBLIC_SITE
+                ? '以模块化专题展板形式阅览世界观风物、地理生态与区域视觉档案。'
+                : '像搭积木一样管理与扩充世界观专题卡（支持每行一条要点录入，涉密专题请务必勾选创作者密级）。'}
             </div>
             {!IS_PUBLIC_SITE && (
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                data-studio-target="module-add"
+                className={`btn btn-primary btn-sm ${
+                  studioSpotlight === 'module-add' ? 'studio-spotlight-ring' : ''
+                }`}
                 onClick={() => setShowAddModule((v) => !v)}
               >
                 <Plus size={14} /> 新建世界观模块
@@ -1283,12 +1607,18 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
             )}
           </div>
 
-          {showAddModule && (
+          {!IS_PUBLIC_SITE && showAddModule && (
             <form className="panel panel-pad form-grid" style={{ marginBottom: 18 }} onSubmit={handleCreateModule}>
               <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16 }}>
                 新建模块化世界观卡片
               </strong>
-              <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 120px', gap: 10 }}>
+              {CANON_ANGEL_PATTERN.test(`${modTitle} ${modSummary} ${modBullets}`) && (
+                <div className="canon-guard-notice">
+                  <strong>正典视觉提醒：</strong>
+                  天使与惩戒院（Curia Disciplinae）成员仅限苍白/冷玉皙白皮肤与背部天生双翼纹样，严禁出现羽毛翅膀描写。
+                </div>
+              )}
+              <div className="wv-module-form-row">
                 <label className="form-label">
                   模块标题 *
                   <input
@@ -1336,6 +1666,24 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
                   onChange={(e) => setModBullets(e.target.value)}
                 />
               </label>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer'
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={modCreatorSecret}
+                  onChange={(e) => setModCreatorSecret(e.target.checked)}
+                />
+                <Lock size={12} color="var(--accent-abyss)" />
+                <span>标记为创作者密级专题（Public 公开版自动隐藏）</span>
+              </label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="submit" className="btn btn-primary btn-sm">
                   保存模块
@@ -1352,48 +1700,174 @@ export const WorldviewStudioView: React.FC<WorldviewStudioViewProps> = ({
           )}
 
           <div className="faction-grid">
-            {dataset.customModules.map((mod) => (
-              <div
-                key={mod.id}
-                className="faction-card"
-                style={{ borderTopColor: mod.accentColor }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="chip" style={{ color: mod.accentColor, borderColor: mod.accentColor }}>
-                    {mod.category}
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span className={`chip ${mod.creatorSecret ? 'chip-abyss' : ''}`}>
-                      {mod.creatorSecret && <Lock size={10} />}
-                      {mod.badge}
+            {dataset.customModules.map((mod) => {
+              const isEditingThis = !IS_PUBLIC_SITE && editingModId === mod.id;
+              return (
+                <div
+                  key={mod.id}
+                  className="faction-card"
+                  style={{ borderTopColor: mod.accentColor }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span className="chip" style={{ color: mod.accentColor, borderColor: mod.accentColor }}>
+                      {mod.category}
                     </span>
-                    {mod.id.startsWith('mod-custom-') && (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ color: '#E06C75' }}
-                        onClick={() => onDeleteCustomModule(mod.id)}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span className={`chip ${mod.creatorSecret ? 'chip-abyss' : ''}`}>
+                        {mod.creatorSecret && <Lock size={10} />}
+                        {mod.badge}
+                      </span>
+                      {!IS_PUBLIC_SITE && onUpdateCustomModule && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() =>
+                            isEditingThis ? setEditingModId(null) : startEditModule(mod)
+                          }
+                        >
+                          <Edit3 size={12} /> {isEditingThis ? '收起' : '编辑'}
+                        </button>
+                      )}
+                      {!IS_PUBLIC_SITE &&
+                        mod.id.startsWith('mod-custom-') &&
+                        (confirmDeleteModId === mod.id ? (
+                          <span className="confirm-inline-group">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() => {
+                                onDeleteCustomModule(mod.id);
+                                setConfirmDeleteModId(null);
+                              }}
+                            >
+                              确认删除
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => setConfirmDeleteModId(null)}
+                            >
+                              取消
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm btn-danger-outline"
+                            onClick={() => setConfirmDeleteModId(mod.id)}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        ))}
+                    </div>
                   </div>
+
+                  {isEditingThis ? (
+                    <form className="form-grid" onSubmit={(e) => submitEditModule(e, mod)}>
+                      {CANON_ANGEL_PATTERN.test(
+                        `${editModTitle} ${editModSummary} ${editModBullets}`
+                      ) && (
+                        <div className="canon-guard-notice">
+                          <strong>正典视觉提醒：</strong>
+                          天使与惩戒院（Curia Disciplinae）成员仅限苍白皮肤与天生双翼纹样，严禁羽毛翅膀描写。
+                        </div>
+                      )}
+                      <div className="wv-module-form-row">
+                        <label className="form-label">
+                          模块标题 *
+                          <input
+                            className="input"
+                            required
+                            value={editModTitle}
+                            onChange={(e) => setEditModTitle(e.target.value)}
+                          />
+                        </label>
+                        <label className="form-label">
+                          模块分类
+                          <input
+                            className="input"
+                            value={editModCategory}
+                            onChange={(e) => setEditModCategory(e.target.value)}
+                          />
+                        </label>
+                        <label className="form-label">
+                          强调色
+                          <input
+                            className="input"
+                            type="color"
+                            style={{ height: 36, padding: 3 }}
+                            value={editModColor}
+                            onChange={(e) => setEditModColor(e.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <label className="form-label">
+                        核心概括
+                        <input
+                          className="input"
+                          value={editModSummary}
+                          onChange={(e) => setEditModSummary(e.target.value)}
+                        />
+                      </label>
+                      <label className="form-label">
+                        条目要点（每行一条）
+                        <textarea
+                          className="textarea"
+                          value={editModBullets}
+                          onChange={(e) => setEditModBullets(e.target.value)}
+                        />
+                      </label>
+                      <label
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          fontSize: 12,
+                          color: 'var(--text-secondary)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={editModSecret}
+                          onChange={(e) => setEditModSecret(e.target.checked)}
+                        />
+                        <Lock size={12} color="var(--accent-abyss)" />
+                        <span>标记为创作者密级专题</span>
+                      </label>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button type="submit" className="btn btn-primary btn-sm">
+                          保存模块修改
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setEditingModId(null)}
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <h3 style={{ fontFamily: 'var(--font-serif)', margin: '4px 0 0', fontSize: 18 }}>
+                        {mod.title}
+                      </h3>
+                      <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
+                        {mod.summary}
+                      </p>
+                      <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.75 }}>
+                        {mod.bullets.map((b, idx) => (
+                          <li key={idx} style={{ marginBottom: 4 }}>
+                            {b}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                 </div>
-                <h3 style={{ fontFamily: 'var(--font-serif)', margin: '4px 0 0', fontSize: 18 }}>
-                  {mod.title}
-                </h3>
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  {mod.summary}
-                </p>
-                <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.75 }}>
-                  {mod.bullets.map((b, idx) => (
-                    <li key={idx} style={{ marginBottom: 4 }}>
-                      {b}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

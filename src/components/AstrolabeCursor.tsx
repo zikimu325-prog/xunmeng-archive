@@ -79,7 +79,7 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
         const c = explicit.dataset.cursor;
         const lbl = explicit.dataset.cursorLabel || '';
         if (c === 'optical' || c === 'lens' || c === 'grab') {
-          setMode('optical', lbl || (c === 'lens' ? 'LENS' : 'ORBIT'));
+          setMode('optical', lbl || (c === 'lens' ? '星镜' : '星轨'));
           return;
         }
         if (c === 'action') {
@@ -98,12 +98,14 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
       }
 
       const canvasHost = el.closest(
-        '.impasto-frame-canvas, .globe-canvas-wrap canvas, .canvas-stage svg, .graph-svg'
+        '.impasto-frame-canvas, .globe-canvas-wrap canvas, .canvas-stage svg, .graph-svg, .phase-fold-stage canvas, .yousha-orbit-stage canvas'
       );
       if (canvasHost) {
         const isGlobe = Boolean(el.closest('.globe-canvas-wrap'));
         const isImpasto = Boolean(el.closest('.impasto-frame-shell'));
-        setMode('optical', isGlobe ? 'ORBIT ⇄' : isImpasto ? 'LENS' : 'SURVEY');
+        const explicitLbl =
+          (el.closest('[data-cursor-label]') as HTMLElement | null)?.dataset.cursorLabel || '';
+        setMode('optical', explicitLbl || (isGlobe ? '星轨 ⇄' : isImpasto ? '星镜' : '测绘'));
         return;
       }
 
@@ -119,7 +121,7 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
       }
 
       if (el.closest('.flagship-gallery-rail')) {
-        setMode('optical', 'DRAG ⇄');
+        setMode('optical', '拖拽 ⇄');
         return;
       }
 
@@ -226,17 +228,31 @@ export const AstrolabeCursor: React.FC<AstrolabeCursorProps> = ({ enabled }) => 
       }
       ensureLoop();
 
-      // 释放相力波纹脉冲
+      // 释放相力波纹脉冲（限制最大并发节点数并在结束后移除引用）
       if (pulseHostRef.current) {
+        const MAX_PULSES = 12;
+        while (pulses.length >= MAX_PULSES) {
+          const oldest = pulses.shift();
+          if (oldest) {
+            window.clearTimeout(oldest.timer);
+            oldest.el.remove();
+          }
+        }
         const ring = document.createElement('div');
         ring.className = 'astrolabe-pulse';
         ring.style.left = `${e.clientX}px`;
         ring.style.top = `${e.clientY}px`;
         pulseHostRef.current.appendChild(ring);
-        const timer = window.setTimeout(() => {
+        const item: PulseItem = {
+          el: ring,
+          timer: 0
+        };
+        item.timer = window.setTimeout(() => {
           ring.remove();
+          const idx = pulses.indexOf(item);
+          if (idx !== -1) pulses.splice(idx, 1);
         }, 460);
-        pulses.push({ el: ring, timer });
+        pulses.push(item);
       }
     };
 

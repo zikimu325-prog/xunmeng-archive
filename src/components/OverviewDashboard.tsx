@@ -44,12 +44,24 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
   return (
     <div className="page-container">
+      <style>{`
+        .overview-curated-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+        @media (max-width: 720px) {
+          .overview-curated-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
       {/* 瑞士现代主义顶部索引眉栏 */}
       <div className="swiss-masthead">
-        <span>ARCHIVE // SOMNITERRA × EOSARA — CURATORIAL EXHIBITION</span>
+        <span>档案中枢 // SOMNITERRA × 生朝漠 — 策展总览</span>
         <span>
-          REV {dataset.version} · {dataset.sourceFiles.length} SOURCES · {dataset.characters.length}{' '}
-          ENTITIES
+          版本 {dataset.version} · {dataset.sourceFiles.length} 份源文档 · {dataset.characters.length}{' '}
+          位人物档案
         </span>
       </div>
 
@@ -103,7 +115,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     textTransform: 'uppercase'
                   }}
                 >
-                  00 // MASTER SPECIFICATION · BROKEN WORLD-EGG
+                  00 // 宇宙总纲 · 残壳世界蛋
                 </span>
                 <span
                   style={{
@@ -113,7 +125,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     color: 'rgba(243,236,221,0.62)'
                   }}
                 >
-                  64,000 YRS · PHASE III
+                  六万四千年 · 第三纪相
                 </span>
               </div>
 
@@ -161,7 +173,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  data-cursor-label="CODEX"
+                  data-cursor-label="设定集"
                   onClick={() => onNavigateView('lore')}
                 >
                   <BookOpen size={14} />
@@ -170,7 +182,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <button
                   type="button"
                   className="btn"
-                  data-cursor-label="GRAPH"
+                  data-cursor-label="星图"
                   style={{
                     background: 'rgba(18,14,11,0.68)',
                     color: '#f3ecdd',
@@ -184,7 +196,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <button
                   type="button"
                   className="btn"
-                  data-cursor-label="ATLAS"
+                  data-cursor-label="舆图"
                   style={{
                     background: 'rgba(18,14,11,0.68)',
                     color: '#f3ecdd',
@@ -198,7 +210,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <button
                   type="button"
                   className="btn"
-                  data-cursor-label="SKIN"
+                  data-cursor-label="换肤"
                   style={{
                     background: isEosaraTheme
                       ? 'rgba(230,57,40,0.24)'
@@ -237,13 +249,13 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   }}
                 >
                   {rightPlate === 'blueprint'
-                    ? 'FIG.A-01 // WORLD-EGG'
-                    : 'PLATE.02 // SANDSTONE RELIEF'}
+                    ? '图 A-01 // 残壳世界蛋'
+                    : '图版 02 // 砂岩浅浮雕'}
                 </span>
                 <div style={{ display: 'inline-flex', border: '1px solid var(--border-medium)' }}>
                   <button
                     type="button"
-                    data-cursor-label="CAD"
+                    data-cursor-label="工程图"
                     onClick={() => setRightPlate('blueprint')}
                     style={{
                       padding: '3px 9px',
@@ -261,7 +273,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   </button>
                   <button
                     type="button"
-                    data-cursor-label="RELIEF"
+                    data-cursor-label="浮雕"
                     onClick={() => setRightPlate('relief')}
                     style={{
                       padding: '3px 9px',
@@ -312,16 +324,16 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     fontSize="8"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    +90° ZENITH
+                    +90° 天顶
                   </text>
                   <text
-                    x="244"
+                    x="252"
                     y="22"
                     fill="var(--text-muted)"
                     fontSize="8"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    OUTER SUN
+                    蛋外巨阳
                   </text>
 
                   <line
@@ -379,7 +391,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     fontFamily="JetBrains Mono, monospace"
                     fontWeight="600"
                   >
-                    OCULUS CAELI // 天窗净空
+                    天窗净空
                   </text>
 
                   {[
@@ -416,7 +428,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     fontWeight="800"
                     letterSpacing="0.08em"
                   >
-                    OBVERSE // 主大陆正面
+                    正面 // 主大陆
                   </text>
                   <text
                     x="160"
@@ -426,7 +438,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     fontSize="8"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    TERRA OBSCURA // 背面往日城
+                    背面 // 往日城
                   </text>
                   <text
                     x="160"
@@ -436,7 +448,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     fontSize="8"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    MARE TURBIDUM // 升空浊海蛋壳
+                    升空浊海蛋壳
                   </text>
                 </svg>
               ) : (
@@ -463,15 +475,15 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   borderTop: '1px solid var(--border-subtle)'
                 }}
               >
-                <span>LOW-TIER BUBBLE</span>
-                <span style={{ color: 'var(--accent-signal)' }}>+ CROSS-SECTION</span>
+                <span>低维稳态泡域</span>
+                <span style={{ color: 'var(--accent-signal)' }}>+ 结构剖面</span>
               </div>
             </div>
           </section>
 
           {/* 梦质化显形批注块（≥ 31% 与 ≥ 71% 自动浮现） */}
           <div className="dream-whisper" data-dream-min="1" style={{ marginBottom: 20 }}>
-            <div className="dream-whisper-badge">DREAM ECHO // 仅梦质化 ≥ 31% 可见</div>
+            <div className="dream-whisper-badge">梦境回响 // 仅梦质化 ≥ 31% 可见</div>
             <div style={{ fontSize: 13.5, lineHeight: 1.85, color: 'var(--text-primary)' }}>
               <strong>【砂岩壁画背面的低语】</strong>
               「三万年前的生朝地并非自然枯竭。有人在红沙与绿洲的边缘看见过半截被沙丘掩埋的白色石门，门缝里渗出的不是地下水，而是像潮水一样倒流的相力回响——可第二天带着测绘仪折返时，那里只剩平整的风蚀岩。」
@@ -479,7 +491,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
           </div>
 
           <div className="dream-whisper" data-dream-min="2" style={{ marginBottom: 24 }}>
-            <div className="dream-whisper-badge">CRITICAL RESONANCE // 仅梦质化 ≥ 71% 可见</div>
+            <div className="dream-whisper-badge">临界共鸣 // 仅梦质化 ≥ 71% 可见</div>
             <div style={{ fontSize: 13.5, lineHeight: 1.85, color: 'var(--text-primary)' }}>
               <strong>【厄尼德 1170 年测绘日志缺页】</strong>
               「若你在舆图边缘反复凝视远曳渊的方向，指南针的指针会停止抖动，转而指向你自己。别在梦质化读数超过 90% 时试图背诵五相法口诀——你记起来的那一段，未必属于你自己的人生。」
@@ -490,12 +502,12 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
           <section className="asymmetric-ledger">
             <div
               className="asymmetric-tile asymmetric-tile--tall plate-marks"
-              data-cursor-label="CODEX"
+              data-cursor-label="设定集"
               onClick={() => onNavigateView('lore')}
             >
               <span className="tile-ghost-num">{String(dataset.loreEntries.length).padStart(2, '0')}</span>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="editorial-kicker">01 // LORE CODEX</span>
+                <span className="editorial-kicker">01 // 文本设定集</span>
                 <BookOpen size={15} color="var(--accent-signal)" />
               </div>
 
@@ -503,7 +515,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <div className="tile-stat-num">
                   {String(dataset.loreEntries.length).padStart(2, '0')}
                   <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-muted)', marginLeft: 8 }}>
-                    VOLUMES
+                    卷宗
                   </span>
                 </div>
                 <div style={{ fontSize: 18, fontWeight: 800, marginTop: 10, letterSpacing: '-0.01em' }}>
@@ -517,7 +529,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
                 <div className="tile-rule-bar" />
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-muted)' }}>
-                  MARKDOWN · TOC · DRAFT TAGGED →
+                  Markdown · 目录大纲 · 草案标记 →
                 </span>
               </div>
             </div>
@@ -525,12 +537,12 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
             <div className="asymmetric-right-stack">
               <div
                 className="asymmetric-tile asymmetric-tile--wide"
-                data-cursor-label="GRAPH"
+                data-cursor-label="星图"
                 onClick={() => onNavigateView('characters')}
               >
                 <span className="tile-ghost-num">{String(dataset.characters.length).padStart(2, '0')}</span>
                 <div>
-                  <span className="editorial-kicker">02 // PERSONAE GRAPH</span>
+                  <span className="editorial-kicker">02 // 人物星图</span>
                   <div className="tile-stat-num" style={{ marginTop: 10 }}>
                     {String(dataset.characters.length).padStart(2, '0')}
                     <span style={{ fontSize: 20, color: 'var(--text-muted)', fontWeight: 600 }}>
@@ -552,12 +564,12 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
               <div
                 className="asymmetric-tile"
-                data-cursor-label="MATRIX"
+                data-cursor-label="矩阵"
                 onClick={() => onNavigateView('worldview')}
               >
                 <span className="tile-ghost-num">{String(dataset.factions.length).padStart(2, '0')}</span>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="editorial-kicker">03 // MATRIX</span>
+                  <span className="editorial-kicker">03 // 法则矩阵</span>
                   <Layers size={14} color="var(--accent-gold)" />
                 </div>
                 <div>
@@ -572,12 +584,12 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
               <div
                 className="asymmetric-tile"
-                data-cursor-label="ATLAS"
+                data-cursor-label="舆图"
                 onClick={() => onNavigateView('maps')}
               >
                 <span className="tile-ghost-num">3D</span>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="editorial-kicker">04 // ATLAS</span>
+                  <span className="editorial-kicker">04 // 立体舆图</span>
                   <MapIcon size={14} color="var(--accent-signal)" />
                 </div>
                 <div>
@@ -607,10 +619,10 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                   <span className={`chip ${idx === 0 ? 'chip-gold' : 'chip-phase'}`}>
                     {idx === 0 ? (
-                      'MEDIUM 01 // NOVEL CHRONICLE'
+                      '媒介 01 // 长篇小说编年'
                     ) : (
                       <>
-                        <Gamepad2 size={11} /> MEDIUM 02 // INDIE GAME
+                        <Gamepad2 size={11} /> 媒介 02 // 独立游戏企划
                       </>
                     )}
                   </span>
@@ -656,7 +668,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    data-cursor-label="OPEN"
+                    data-cursor-label="打开"
                     onClick={() =>
                       onSelectEntity({
                         kind: 'lore',
@@ -670,7 +682,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     <button
                       type="button"
                       className="btn btn-sm btn-phase"
-                      data-cursor-label="CH.01-05"
+                      data-cursor-label="第1–5章"
                       onClick={() => onSelectEntity({ kind: 'lore', id: 'lore-novel-ch01-05' })}
                     >
                       阅读开篇试读（001–005） <ArrowUpRight size={13} />
@@ -695,7 +707,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 }}
               >
                 <div>
-                  <span className="editorial-kicker">CURATED DOSSIERS // 头版精选卷宗</span>
+                  <span className="editorial-kicker">精选卷宗 // 头版重点档案</span>
                   <h3
                     style={{
                       fontFamily: 'var(--font-display)',
@@ -711,23 +723,23 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <button
                   type="button"
                   className="btn btn-sm"
-                  data-cursor-label="ALL"
+                  data-cursor-label="全部"
                   onClick={() => onNavigateView('lore')}
                 >
                   全部 {dataset.loreEntries.length} 篇 <ArrowUpRight size={13} />
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="overview-curated-grid">
                 {leadLore && (
                   <button
                     type="button"
                     className="editorial-lore-card editorial-lore-lead"
-                    data-cursor-label="READ"
+                    data-cursor-label="阅读"
                     onClick={() => onSelectEntity({ kind: 'lore', id: leadLore.id })}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <span className="codex-code">{leadLore.code} // FEATURED LEAD</span>
+                      <span className="codex-code">{leadLore.code} // 头版推荐</span>
                       <span className="chip chip-gold">{leadLore.updatedAt}</span>
                     </div>
                     <div
@@ -753,13 +765,13 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     key={entry.id}
                     type="button"
                     className="editorial-lore-card"
-                    data-cursor-label="READ"
+                    data-cursor-label="阅读"
                     onClick={() => onSelectEntity({ kind: 'lore', id: entry.id })}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                       <span className="codex-code">{entry.code}</span>
                       {entry.status === 'draft' && (
-                        <span className="chip" style={{ fontSize: 9.5 }}>DRAFT</span>
+                        <span className="chip" style={{ fontSize: 9.5 }}>草案</span>
                       )}
                     </div>
                     <div
@@ -791,7 +803,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 }}
               >
                 <div>
-                  <span className="editorial-kicker">COLOPHON LEDGER // {dataset.sourceFiles.length} FILES</span>
+                  <span className="editorial-kicker">源文档编目册 // 共 {dataset.sourceFiles.length} 份</span>
                   <h3
                     style={{
                       fontFamily: 'var(--font-display)',

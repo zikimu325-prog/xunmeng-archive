@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ArrowUpRight, BookOpen, MapPin, Shield, Users, X } from 'lucide-react';
 import type { ArchiveDataset, QuickEntityRef } from '../types/world';
 import { CHARACTER_GROUP_META } from '../data/characters';
@@ -16,6 +16,17 @@ export const EntityQuickDrawer: React.FC<EntityQuickDrawerProps> = ({
   onClose,
   onJumpToView
 }) => {
+  useEffect(() => {
+    if (!entity) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [entity, onClose]);
+
   if (!entity) return null;
 
   const renderBody = () => {
@@ -249,9 +260,14 @@ export const EntityQuickDrawer: React.FC<EntityQuickDrawerProps> = ({
       <aside className="entity-drawer" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 11.5, color: 'var(--text-muted)', letterSpacing: '0.12em' }}>
-            CROSS-ARCHIVE QUICK VIEW
+            跨档案快速查阅
           </span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onClose}
+            aria-label="关闭快速查阅抽屉"
+          >
             <X size={16} />
           </button>
         </div>

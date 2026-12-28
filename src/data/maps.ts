@@ -126,7 +126,7 @@ export const INITIAL_MAPS: WorldMapLayer[] = [
         factionId: 'fac-discipline',
         color: '#D67C65',
         summary: '体表生几何条纹的空庭人类建立，教会与世俗共治，以圣戒律军团镇守浊海防线，发行光金货币。',
-        details: '正深陷血脉溯源危机与流血宗教改革风暴：教皇维迦尔罗暗推务实教改，前公主克里斯蒂娜出走、前圣卫队长舍名获罪，草根佣兵索菲亚卷入风暴。',
+        details: '正深陷血脉溯源危机与流血宗教改革风暴：教皇维嘉尔罗暗推务实教改，前公主克里斯蒂娜出走、前圣卫队长舍名获罪，草根佣兵索菲亚卷入风暴。',
         tags: ['戒律空庭', '光金', '宗教改革', '圣戒律军团'],
         relatedLoreIds: ['lore-ten-factions', 'lore-creator-bible-1'],
         relatedCharacterIds: ['char-vigarro', 'char-christina', 'char-sheming', 'char-sofia']
@@ -209,7 +209,7 @@ export const INITIAL_MAPS: WorldMapLayer[] = [
         kind: 'landmark',
         color: '#E9DFB8',
         summary: '远古第一文明腹地与多次灭世大战主战场，残破巨构耸立、空间脆弱，存有逆向归零相力的“祛言”地带。',
-        details: '隐世恒相“参”长期栖身于此研习大袪言术（精准克制 001 号完美生命体），也是生朝漠东北部不可逾越的巨构断层源头。',
+        details: '隐世恒相“参”长期栖身于此研习可令高阶相力归零的“大袪言术”，也是生朝漠东北部不可逾越的巨构断层源头。',
         tags: ['古战场', '巨构断层', '祛言地带'],
         relatedLoreIds: ['lore-ten-factions', 'lore-creator-bible-2'],
         relatedCharacterIds: ['char-can']
@@ -776,7 +776,7 @@ export const INITIAL_MAPS: WorldMapLayer[] = [
         factionId: 'fac-eosara',
         color: '#9BA4B5',
         summary: '矗立大荒漠最恶劣黑沙暴核心的钢铁巨城，坐拥工业血液（高纯石油焦煤）与超凡稀有金属（蚀相墨金）。',
-        details: '向南刺入中南部无人区的最后桥头堡，市民须戴铜制防毒面罩；深井黑市暗藏 001 号草稿彩蛋。',
+        details: '向南刺入中南部无人区的最后桥头堡，市民须戴铜制防毒面罩；深井黑市更是三教九流走私禁品与秘闻情报的地下枢纽。',
         tags: ['T2梯度', '双黑金', '蚀相墨金', '无人区前哨'],
         relatedLoreIds: ['lore-eosara-geo-1', 'lore-era-tech']
       },

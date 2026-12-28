@@ -101,6 +101,20 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
   const [activePin, setActivePin] = useState<GlobePin>(WORLD_GLOBE_DATA.items[5]); // 默认聚焦生朝漠
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePins, setMeasurePins] = useState<GlobePin[]>([]);
+  const [zoomPercent, setZoomPercent] = useState(100);
+  const [viewHint, setViewHint] = useState('常规球体巡航');
+
+  useEffect(() => {
+    if (!measureMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMeasureMode(false);
+        setMeasurePins([]);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [measureMode]);
 
   // 球体相机与交互 ref
   const camRef = useRef({
@@ -567,13 +581,14 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
     ctx.setLineDash([]);
     ctx.font = `600 ${10 * dpr}px "IBM Plex Mono", monospace`;
     ctx.fillStyle = 'rgba(237,230,216,0.68)';
-    ctx.fillText('OUTER REALM // 界外', cx + R * 0.96 - 58 * dpr, cy - R * 0.84 - 11 * dpr);
+    ctx.fillText('界外域 // 观测盲区', cx + R * 0.96 - 68 * dpr, cy - R * 0.84 - 11 * dpr);
 
     hitTableRef.current = { pins: projPins, stops: seasonMarks };
   }, [activePin.id, isPinKnown, layers, measureMode, measurePins]);
 
   const kickAnim = React.useCallback(() => {
     const cam = camRef.current;
+    setZoomPercent(Math.round(cam.targetZoom * 100));
     if (cam.raf) return;
     const tick = () => {
       cam.rotY += (cam.targetY - cam.rotY) * 0.13;
@@ -652,16 +667,20 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
     if (view === 'back') {
       cam.targetY = Math.PI;
       cam.targetX = 0.2;
+      setViewHint('已转向：大地背面暗域');
     } else if (view === 'outer') {
       cam.targetY = -0.9;
       cam.targetX = -0.5;
+      setViewHint('已转向：外域与极缘视野');
     } else if (view === 'reset') {
       cam.targetY = 0.05;
       cam.targetX = 0.18;
       cam.targetZoom = 1;
+      setViewHint('已复位至标准正面视角');
     } else {
       cam.targetY = 0.05;
       cam.targetX = 0.18;
+      setViewHint('已转向：正面主大陆');
     }
     kickAnim();
   };
@@ -733,6 +752,7 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
     e.preventDefault();
     const cam = camRef.current;
     cam.targetZoom = Math.max(0.7, Math.min(2.4, cam.targetZoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+    setViewHint('Ctrl + 滚轮缩放中');
     kickAnim();
   };
 
@@ -760,7 +780,7 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
               letterSpacing: '0.16em'
             }}
           >
-            OBLATE SPHEROID ATLAS // {WORLD_GLOBE_DATA.projectionNote}
+            扁球体世界蛋立体舆图 // {WORLD_GLOBE_DATA.projectionNote}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 4 }}>
             {WORLD_GLOBE_DATA.note}
@@ -863,19 +883,15 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
               onWheel={handleWheel}
               aria-label="可拖拽旋转的扁球体世界蛋 3D 舆图"
             />
-            <div
-              style={{
-                position: 'absolute',
-                left: 12,
-                bottom: 10,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 10,
-                color: 'rgba(237,230,216,0.58)',
-                pointerEvents: 'none'
-              }}
-            >
-              拖拽旋转球体 · CTRL+滚轮缩放 · 点击地标查看详情或测距
-            </div>
+          </div>
+
+          <div className={`globe-status-bar ${measureMode ? 'is-measure' : ''}`}>
+            <span>
+              {measureMode
+                ? `测距模式已开启（已选 ${measurePins.length} / 2 个已探明地标 · 点击球面或右侧索引选取 · 按 Esc 退出）`
+                : `${viewHint} · 拖拽旋转球体 · Ctrl+滚轮或右上角按钮缩放`}
+            </span>
+            <span>缩放：{zoomPercent}%</span>
           </div>
 
           {/* 认知年代轴滑块（1068 — 1306） */}
@@ -960,7 +976,7 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
                   letterSpacing: '0.14em'
                 }}
               >
-                GREAT-CIRCLE ESTIMATOR // 大圆行程与生存补给
+                大圆行程测距器 // 距离与生存补给估算
               </div>
               <h3 style={{ fontFamily: 'var(--font-display)', margin: '6px 0 8px', fontSize: 17 }}>
                 {measurePins.length === 0
@@ -1022,7 +1038,7 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
                 <span className="chip chip-gold">{activePin.tag}</span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-muted)' }}>
                   {activePin.face === 'beyond'
-                    ? 'OUTER DIMENSION'
+                    ? '界外高维域'
                     : `${activePin.lon}°E, ${activePin.lat}°N`}
                 </span>
               </div>
@@ -1080,7 +1096,7 @@ export const OblateGlobeView: React.FC<OblateGlobeViewProps> = ({
               }}
             >
               <Compass size={13} color="var(--accent-signal)" />
-              <span>WORLD INDEX // 点击快速转向定位</span>
+              <span>全境区域索引 // 点击快速转向定位</span>
             </div>
 
             <div

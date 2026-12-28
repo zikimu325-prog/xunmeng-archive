@@ -16,11 +16,25 @@ export const YoushaOrbitCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const tRef = useRef<number>(0.08);
   const autoRef = useRef<boolean>(true);
+  const hoveredIdxRef = useRef<number | null>(null);
+  const activeIdxRef = useRef<number>(0);
+  const pulseRef = useRef<{ idx: number; start: number } | null>(null);
 
   const [autoPlay, setAutoPlay] = useState(true);
   const [seasonIdx, setSeasonIdx] = useState(0);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null);
 
   const stops = WORLD_GLOBE_DATA.yousha.stops;
+
+  useEffect(() => {
+    activeIdxRef.current = seasonIdx;
+  }, [seasonIdx]);
+
+  const getStopPos = (u: number, w: number, h: number): [number, number] => {
+    const a = u * Math.PI * 2 - Math.PI / 2;
+    return [w / 2 + Math.cos(a) * w * 0.34, h / 2 + Math.sin(a) * h * 0.3];
+  };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -38,16 +52,11 @@ export const YoushaOrbitCanvas: React.FC = () => {
       cv.height = Math.max(4, Math.round((rect.height || 260) * dpr));
     };
 
-    const draw = () => {
+    const draw = (now: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
       const w = cv.width;
       const h = cv.height;
       ctx.clearRect(0, 0, w, h);
-
-      const pos = (u: number): [number, number] => {
-        const a = u * Math.PI * 2 - Math.PI / 2;
-        return [w / 2 + Math.cos(a) * w * 0.34, h / 2 + Math.sin(a) * h * 0.3];
-      };
 
       // 沙丘等高线纹
       const r = createRng(5);
@@ -67,28 +76,61 @@ export const YoushaOrbitCanvas: React.FC = () => {
       ctx.lineWidth = dpr * 1.25;
       ctx.beginPath();
       for (let u = 0; u <= 1.001; u += 0.01) {
-        const p = pos(u);
+        const p = getStopPos(u, w, h);
         if (u === 0) ctx.moveTo(p[0], p[1]);
         else ctx.lineTo(p[0], p[1]);
       }
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 四季停靠站
+      // 四季停靠站（含选中与悬停高亮环）
       stops.forEach((s, i) => {
-        const sp = pos(i / stops.length);
-        ctx.fillStyle = '#d8a544';
+        const sp = getStopPos(i / stops.length, w, h);
+        const isActive = i === activeIdxRef.current;
+        const isHover = i === hoveredIdxRef.current;
+
+        if (isActive || isHover) {
+          const breathe = 0.5 + 0.5 * Math.sin(now / 320);
+          ctx.save();
+          ctx.strokeStyle = isHover
+            ? 'rgba(217,121,63,0.92)'
+            : `rgba(216,165,68,${(0.45 + 0.35 * breathe).toFixed(2)})`;
+          ctx.lineWidth = dpr * (isHover ? 1.8 : 1.4);
+          ctx.beginPath();
+          ctx.arc(sp[0], sp[1], (isHover ? 11.5 : 9.5) * dpr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 点击切换平滑扩展高亮环
+        if (pulseRef.current && pulseRef.current.idx === i) {
+          const elapsed = (now - pulseRef.current.start) / 650;
+          if (elapsed < 1) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(217,121,63,${(1 - elapsed).toFixed(2)})`;
+            ctx.lineWidth = dpr * 2 * (1 - elapsed * 0.4);
+            ctx.beginPath();
+            ctx.arc(sp[0], sp[1], (8 + elapsed * 18) * dpr, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            pulseRef.current = null;
+          }
+        }
+
+        ctx.fillStyle = isHover || isActive ? '#e88b4e' : '#d8a544';
         ctx.beginPath();
-        ctx.arc(sp[0], sp[1], 3.5 * dpr, 0, Math.PI * 2);
+        ctx.arc(sp[0], sp[1], (isHover ? 5.5 : isActive ? 4.8 : 3.8) * dpr, 0, Math.PI * 2);
         ctx.fill();
+
         ctx.font = `600 ${10.5 * dpr}px "Noto Sans SC", sans-serif`;
-        ctx.fillStyle = 'rgba(237,230,216,0.85)';
+        ctx.fillStyle = isHover || isActive ? '#fff3df' : 'rgba(237,230,216,0.85)';
         ctx.textAlign = 'center';
-        ctx.fillText(`${s.season} · ${s.name}`, sp[0], sp[1] - 10 * dpr);
+        ctx.fillText(`${s.season} · ${s.name}`, sp[0], sp[1] - 13 * dpr);
       });
 
       // 巨兽刑弼 + 游沙城剪影
-      const c = pos(tRef.current);
+      const c = getStopPos(tRef.current, w, h);
       ctx.save();
       ctx.translate(c[0], c[1]);
       ctx.fillStyle = '#3e291d';
@@ -117,16 +159,17 @@ export const YoushaOrbitCanvas: React.FC = () => {
     };
 
     let lastIdx = -1;
-    const loop = () => {
+    const loop = (now: number) => {
       if (autoRef.current) {
         tRef.current = (tRef.current + 0.001) % 1;
         const idx = Math.round(tRef.current * stops.length) % stops.length;
         if (idx !== lastIdx) {
           lastIdx = idx;
+          activeIdxRef.current = idx;
           setSeasonIdx(idx);
         }
       }
-      draw();
+      draw(now);
       raf = requestAnimationFrame(loop);
     };
 
@@ -145,7 +188,58 @@ export const YoushaOrbitCanvas: React.FC = () => {
     autoRef.current = false;
     setAutoPlay(false);
     tRef.current = idx / stops.length;
+    activeIdxRef.current = idx;
     setSeasonIdx(idx);
+    pulseRef.current = { idx, start: performance.now() };
+  };
+
+  const hitTestStop = (clientX: number, clientY: number): number | null => {
+    const cv = canvasRef.current;
+    if (!cv) return null;
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const dpr = cv.width / rect.width;
+    const cx = (clientX - rect.left) * dpr;
+    const cy = (clientY - rect.top) * dpr;
+    const hitR = Math.max(20, 22 * dpr);
+
+    let closest: number | null = null;
+    let minD2 = hitR * hitR;
+    for (let i = 0; i < stops.length; i++) {
+      const sp = getStopPos(i / stops.length, cv.width, cv.height);
+      const dx = cx - sp[0];
+      const dy = cy - sp[1];
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= minD2) {
+        minD2 = d2;
+        closest = i;
+      }
+    }
+    return closest;
+  };
+
+  const handleCanvasMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const hit = hitTestStop(e.clientX, e.clientY);
+    if (hit !== hoveredIdxRef.current) {
+      hoveredIdxRef.current = hit;
+      setHoveredIdx(hit);
+    }
+    if (hit !== null && wrapRef.current) {
+      const rect = wrapRef.current.getBoundingClientRect();
+      setHoverPos({
+        x: Math.max(54, Math.min(rect.width - 54, e.clientX - rect.left)),
+        y: Math.max(28, e.clientY - rect.top - 14)
+      });
+    } else if (hoverPos) {
+      setHoverPos(null);
+    }
+  };
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const hit = hitTestStop(e.clientX, e.clientY);
+    if (hit !== null) {
+      jumpSeason(hit);
+    }
   };
 
   return (
@@ -153,7 +247,7 @@ export const YoushaOrbitCanvas: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--accent-gold)', letterSpacing: '0.14em' }}>
-            MOBILE METROPOLIS // 刑弼环形潜行轨迹
+            移动城邦 // 刑弼环形潜行轨迹
           </div>
           <h3 style={{ fontFamily: 'var(--font-display)', margin: '3px 0 0', fontSize: 17 }}>
             游沙城 · 四季迁徙沙盘
@@ -174,16 +268,62 @@ export const YoushaOrbitCanvas: React.FC = () => {
 
       <div
         ref={wrapRef}
+        className="yousha-orbit-stage"
+        data-cursor="optical"
+        data-cursor-label={hoveredIdx !== null ? '切换季候' : '星轨'}
         style={{
+          position: 'relative',
           height: 220,
           background: '#17120e',
           border: '1px solid var(--border-medium)'
         }}
       >
-        <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
+        <canvas
+          ref={canvasRef}
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'block',
+            cursor: hoveredIdx !== null ? 'pointer' : 'default'
+          }}
+          aria-label="游沙城四季迁徙轨迹沙盘：可直接点击轨道上的四季停靠点切换季节"
+          onPointerMove={handleCanvasMove}
+          onPointerLeave={() => {
+            hoveredIdxRef.current = null;
+            setHoveredIdx(null);
+            setHoverPos(null);
+          }}
+          onClick={handleCanvasClick}
+        />
+
+        {hoveredIdx !== null && hoverPos && (
+          <div
+            className="yousha-stop-tooltip"
+            style={{
+              left: hoverPos.x,
+              top: hoverPos.y
+            }}
+          >
+            {stops[hoveredIdx].season}季 · {stops[hoveredIdx].name}（点击切换停靠窗口）
+          </div>
+        )}
+
+        <div
+          style={{
+            position: 'absolute',
+            right: 8,
+            bottom: 6,
+            fontFamily: 'var(--font-mono)',
+            fontSize: 10,
+            color: 'rgba(237,230,216,0.6)',
+            pointerEvents: 'none'
+          }}
+        >
+          点击轨道停靠点可直接切换季节
+        </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+      <div className="yousha-stops-grid">
         {stops.map((s, idx) => (
           <button
             key={s.name}

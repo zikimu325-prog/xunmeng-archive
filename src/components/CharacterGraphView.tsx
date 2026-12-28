@@ -4,18 +4,22 @@ import {
   Compass,
   Crosshair,
   Download,
+  Edit3,
   Layers,
   Link2,
+  Lock,
   MapPin,
   Maximize2,
   Moon,
   Orbit,
   Plus,
+  Scan,
   ScrollText,
   Search,
   Sparkles,
   Trash2,
   UserPlus,
+  X,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
@@ -33,7 +37,8 @@ import {
   CHARACTER_VOLUME_META,
   RELATION_TYPE_META
 } from '../data/characters';
-import { IS_PUBLIC_SITE } from '../config/siteMode';
+import { IS_PUBLIC_SITE, IS_STUDIO_SITE } from '../config/siteMode';
+import { StudioInlineHint } from './studio/StudioInlineHint';
 import { useDreamEggs } from './DreamEggsContext';
 import {
   computeConstellationLayout,
@@ -68,8 +73,23 @@ interface CharacterGraphViewProps {
   onSelectCharacterId: (id: string | null) => void;
   onSelectEntity: (ref: QuickEntityRef) => void;
   onAddCharacter: (char: Character) => void;
+  onUpdateCharacter?: (char: Character) => void;
+  onDeleteCharacter?: (charId: string) => void;
   onAddRelation: (rel: CharacterRelation) => void;
+  onUpdateRelation?: (rel: CharacterRelation) => void;
   onDeleteRelation: (relId: string) => void;
+  studioSpotlight?: string | null;
+  onOpenStudioGuide?: (workflowId: string) => void;
+}
+
+const CANON_ANGEL_PATTERN = /天使|戒律空庭|惩戒院|Curia\s*Disciplinae/i;
+
+function parseTagsInput(raw: string, fallback: string[] = []): string[] {
+  const list = raw
+    .split(/[,，、\s]+/)
+    .map((t) => t.trim().replace(/^#/, ''))
+    .filter(Boolean);
+  return list.length > 0 ? Array.from(new Set(list)) : fallback;
 }
 
 export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
@@ -79,8 +99,13 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   onSelectCharacterId,
   onSelectEntity,
   onAddCharacter,
+  onUpdateCharacter,
+  onDeleteCharacter,
   onAddRelation,
-  onDeleteRelation
+  onUpdateRelation,
+  onDeleteRelation,
+  studioSpotlight,
+  onOpenStudioGuide
 }) => {
   const { reportCharacterPoke } = useDreamEggs();
   const [layoutMode, setLayoutMode] = useState<GraphLayoutMode>('constellation');
@@ -95,6 +120,26 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   const [hoveredCharId, setHoveredCharId] = useState<string | null>(null);
   const [selectedRelId, setSelectedRelId] = useState<string | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
+  const [fitFeedback, setFitFeedback] = useState<string | null>(null);
+  const fitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!studioSpotlight) return;
+    if (studioSpotlight !== 'char-add' && studioSpotlight !== 'rel-add') return;
+    const raf = requestAnimationFrame(() => {
+      const el = document.querySelector(
+        `[data-studio-target="${studioSpotlight}"]`
+      ) as HTMLElement | null;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [studioSpotlight]);
+
+  useEffect(() => {
+    return () => {
+      if (fitTimerRef.current) window.clearTimeout(fitTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -148,20 +193,58 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   >(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  // 新增人物 / 关系面板
-  const [editorMode, setEditorMode] = useState<'none' | 'add-char' | 'add-rel'>('none');
-  const [newCharName, setNewCharName] = useState('');
-  const [newCharTitle, setNewCharTitle] = useState('');
-  const [newCharGroup, setNewCharGroup] = useState<CharacterGroup>('seekers');
-  const [newCharFaction, setNewCharFaction] = useState('学院城');
-  const [newCharRegion, setNewCharRegion] = useState('主大陆');
-  const [newCharSummary, setNewCharSummary] = useState('');
+  // 新增 / 编辑人物与关系面板（仅 Studio 模式启用）
+  const [editorMode, setEditorMode] = useState<
+    'none' | 'add-char' | 'edit-char' | 'add-rel'
+  >('none');
 
+  // 人物表单字段（新增 & 编辑共用状态）
+  const [charName, setCharName] = useState('');
+  const [charTitle, setCharTitle] = useState('');
+  const [charSymbolName, setCharSymbolName] = useState('');
+  const [charArchiveCode, setCharArchiveCode] = useState('');
+  const [charVolume, setCharVolume] = useState<CharacterVolume | ''>('vol1');
+  const [charGroup, setCharGroup] = useState<CharacterGroup>('seekers');
+  const [charFaction, setCharFaction] = useState('学院城');
+  const [charRegion, setCharRegion] = useState('主大陆');
+  const [charPhaseRank, setCharPhaseRank] = useState('');
+  const [charPowerTag, setCharPowerTag] = useState('');
+  const [charSignatureItem, setCharSignatureItem] = useState('');
+  const [charTags, setCharTags] = useState('');
+  const [charSummary, setCharSummary] = useState('');
+  const [charDetails, setCharDetails] = useState('');
+  const [charCreatorSecret, setCharCreatorSecret] = useState(false);
+  const [charSecretNote, setCharSecretNote] = useState('');
+  const [charFormError, setCharFormError] = useState<string | null>(null);
+
+  // 新增关系表单字段
   const [relSource, setRelSource] = useState(dataset.characters[0]?.id ?? '');
   const [relTarget, setRelTarget] = useState(dataset.characters[1]?.id ?? '');
   const [relType, setRelType] = useState<RelationType>('bond');
   const [relLabel, setRelLabel] = useState('');
   const [relDesc, setRelDesc] = useState('');
+  const [relDirected, setRelDirected] = useState(false);
+  const [relStrength, setRelStrength] = useState<1 | 2 | 3>(2);
+  const [relConfirmed, setRelConfirmed] = useState(true);
+  const [relCreatorSecret, setRelCreatorSecret] = useState(false);
+  const [relError, setRelError] = useState<string | null>(null);
+
+  // 选中关系内联编辑状态
+  const [isEditingSelectedRel, setIsEditingSelectedRel] = useState(false);
+  const [editRelSource, setEditRelSource] = useState('');
+  const [editRelTarget, setEditRelTarget] = useState('');
+  const [editRelType, setEditRelType] = useState<RelationType>('bond');
+  const [editRelLabel, setEditRelLabel] = useState('');
+  const [editRelDesc, setEditRelDesc] = useState('');
+  const [editRelDirected, setEditRelDirected] = useState(false);
+  const [editRelStrength, setEditRelStrength] = useState<1 | 2 | 3>(2);
+  const [editRelConfirmed, setEditRelConfirmed] = useState(true);
+  const [editRelSecret, setEditRelSecret] = useState(false);
+  const [editRelError, setEditRelError] = useState<string | null>(null);
+
+  // 删除二次确认状态
+  const [confirmDeleteCharId, setConfirmDeleteCharId] = useState<string | null>(null);
+  const [confirmDeleteRelId, setConfirmDeleteRelId] = useState<string | null>(null);
 
   // 当数据集增减人物或切换模式时自动维护坐标
   useEffect(() => {
@@ -256,6 +339,19 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
   const selectedRel =
     dataset.relations.find((r) => r.id === selectedRelId) ?? null;
 
+  useEffect(() => {
+    setConfirmDeleteCharId(null);
+    if (editorMode === 'edit-char') {
+      setEditorMode('none');
+    }
+  }, [selectedCharacterId]);
+
+  useEffect(() => {
+    setIsEditingSelectedRel(false);
+    setConfirmDeleteRelId(null);
+    setEditRelError(null);
+  }, [selectedRelId]);
+
   const selectedCharRelations = useMemo(() => {
     if (!selectedChar) return [];
     return dataset.relations.filter(
@@ -275,6 +371,53 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
       ),
     [plateStyle, layoutMode, visibleCharacters.length, visibleRelations.length, fontsReady]
   );
+
+  /** 一键适应全部可见星辰 */
+  const fitAllVisibleCharacters = () => {
+    const pts = visibleCharacters
+      .map((c) => positions[c.id])
+      .filter((p): p is NodePos => Boolean(p));
+    if (pts.length === 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setFitFeedback('当前筛选无可见星辰，已复位默认视角');
+    } else if (pts.length === 1) {
+      const targetZoom = 1.25;
+      setZoom(targetZoom);
+      setPan({
+        x: (GRAPH_CX - pts[0].x) * targetZoom,
+        y: (GRAPH_CY - pts[0].y) * targetZoom
+      });
+      setFitFeedback(`已聚焦唯一可见星辰「${visibleCharacters[0]?.name}」`);
+    } else {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const spanX = Math.max(180, maxX - minX + 160);
+      const spanY = Math.max(140, maxY - minY + 140);
+      const fitZoom = Math.max(
+        0.55,
+        Math.min(1.8, Number(Math.min(GRAPH_WIDTH / spanX, GRAPH_HEIGHT / spanY).toFixed(2)))
+      );
+      const boxCx = (minX + maxX) / 2;
+      const boxCy = (minY + maxY) / 2;
+      setZoom(fitZoom);
+      setPan({
+        x: (GRAPH_CX - boxCx) * fitZoom,
+        y: (GRAPH_CY - boxCy) * fitZoom
+      });
+      setFitFeedback(`已适应全部 ${pts.length} 颗可见星辰（${Math.round(fitZoom * 100)}%）`);
+    }
+    if (fitTimerRef.current) window.clearTimeout(fitTimerRef.current);
+    fitTimerRef.current = window.setTimeout(() => setFitFeedback(null), 2600);
+  };
 
   /** 将视角居中并适度放大到某位人物 */
   const focusCharacterInViewport = (charId: string) => {
@@ -329,7 +472,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
     const scaleX = GRAPH_WIDTH / rect.width;
     const scaleY = GRAPH_HEIGHT / rect.height;
 
-    if (drag.mode === 'node') {
+    if (drag.mode === 'node' && !IS_PUBLIC_SITE) {
       const dx = ((e.clientX - drag.startClientX) * scaleX) / zoom;
       const dy = ((e.clientY - drag.startClientY) * scaleY) / zoom;
       setPositions((prev) => ({
@@ -356,37 +499,146 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
     setZoom((z) => Math.max(0.52, Math.min(2.6, Number((z + delta).toFixed(2)))));
   };
 
-  const submitNewCharacter = (e: React.FormEvent) => {
+  const openAddCharacterForm = () => {
+    if (IS_PUBLIC_SITE) return;
+    setCharFormError(null);
+    setCharName('');
+    setCharTitle('');
+    setCharSymbolName('');
+    setCharArchiveCode('');
+    setCharVolume('vol1');
+    setCharGroup('seekers');
+    setCharFaction('学院城');
+    setCharRegion('主大陆');
+    setCharPhaseRank('');
+    setCharPowerTag('');
+    setCharSignatureItem('');
+    setCharTags('');
+    setCharSummary('');
+    setCharDetails('');
+    setCharCreatorSecret(false);
+    setCharSecretNote('');
+    setEditorMode(editorMode === 'add-char' ? 'none' : 'add-char');
+  };
+
+  const openEditCharacterForm = (char: Character) => {
+    if (IS_PUBLIC_SITE) return;
+    setCharFormError(null);
+    setCharName(char.name);
+    setCharTitle(char.title);
+    setCharSymbolName(char.symbolName ?? '');
+    setCharArchiveCode(char.archiveCode ?? '');
+    setCharVolume(char.volume ?? '');
+    setCharGroup(char.group);
+    setCharFaction(char.factionName);
+    setCharRegion(char.region);
+    setCharPhaseRank(char.phaseRank ?? '');
+    setCharPowerTag(char.powerTag ?? '');
+    setCharSignatureItem(char.signatureItem ?? '');
+    setCharTags(char.tags.join(', '));
+    setCharSummary(char.summary);
+    setCharDetails(char.details);
+    setCharCreatorSecret(Boolean(char.creatorSecret));
+    setCharSecretNote(char.secretNote ?? '');
+    setEditorMode('edit-char');
+  };
+
+  const submitCharacterForm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCharName.trim()) return;
+    if (IS_PUBLIC_SITE) return;
+    if (!charName.trim()) {
+      setCharFormError('人物姓名不能为空。');
+      return;
+    }
+    setCharFormError(null);
+
+    if (editorMode === 'edit-char' && selectedChar && onUpdateCharacter) {
+      const updated: Character = {
+        ...selectedChar,
+        name: charName.trim(),
+        title: charTitle.trim() || selectedChar.title,
+        symbolName: charSymbolName.trim() || undefined,
+        archiveCode: charArchiveCode.trim() || undefined,
+        volume: charVolume || undefined,
+        group: charGroup,
+        factionName: charFaction.trim() || '待定阵营',
+        region: charRegion.trim() || '待定地域',
+        phaseRank: charPhaseRank.trim() || undefined,
+        powerTag: charPowerTag.trim() || undefined,
+        signatureItem: charSignatureItem.trim() || undefined,
+        tags: parseTagsInput(charTags, selectedChar.tags),
+        summary: charSummary.trim() || selectedChar.summary,
+        details: charDetails.trim() || charSummary.trim() || selectedChar.details,
+        creatorSecret: charCreatorSecret || undefined,
+        secretNote: charSecretNote.trim() || undefined
+      };
+      onUpdateCharacter(updated);
+      setEditorMode('none');
+      return;
+    }
+
     const id = `char-custom-${Date.now()}`;
     const created: Character = {
       id,
-      name: newCharName.trim(),
-      title: newCharTitle.trim() || '新增登场人物',
-      group: newCharGroup,
+      name: charName.trim(),
+      title: charTitle.trim() || '新增登场人物',
+      symbolName: charSymbolName.trim() || undefined,
+      archiveCode: charArchiveCode.trim() || undefined,
+      volume: charVolume || undefined,
+      group: charGroup,
       factionId: 'fac-central',
-      factionName: newCharFaction.trim() || '待定阵营',
-      region: newCharRegion.trim() || '待定地域',
+      factionName: charFaction.trim() || '待定阵营',
+      region: charRegion.trim() || '待定地域',
       archetype: '新增角色',
-      summary: newCharSummary.trim() || '待补充人物简介。',
-      details: newCharSummary.trim() || '待补充人物详细设定与背景故事。',
-      tags: ['新增人物'],
+      phaseRank: charPhaseRank.trim() || undefined,
+      powerTag: charPowerTag.trim() || undefined,
+      signatureItem: charSignatureItem.trim() || undefined,
+      summary: charSummary.trim() || '待补充人物简介。',
+      details: charDetails.trim() || charSummary.trim() || '待补充人物详细设定与背景故事。',
+      creatorSecret: charCreatorSecret || undefined,
+      secretNote: charSecretNote.trim() || undefined,
+      tags: parseTagsInput(charTags, ['新增人物']),
       workScope: 'novel',
       initialX: GRAPH_CX + (Math.random() - 0.5) * 240,
       initialY: GRAPH_CY + (Math.random() - 0.5) * 180
     };
     onAddCharacter(created);
     onSelectCharacterId(id);
-    setNewCharName('');
-    setNewCharTitle('');
-    setNewCharSummary('');
     setEditorMode('none');
+  };
+
+  const openAddRelationForm = () => {
+    if (IS_PUBLIC_SITE) return;
+    setRelError(null);
+    const defaultSrc = selectedChar?.id ?? dataset.characters[0]?.id ?? '';
+    const defaultTgt =
+      dataset.characters.find((c) => c.id !== defaultSrc)?.id ??
+      dataset.characters[0]?.id ??
+      '';
+    setRelSource(defaultSrc);
+    setRelTarget(defaultTgt);
+    setRelType('bond');
+    setRelLabel('');
+    setRelDesc('');
+    setRelDirected(false);
+    setRelStrength(2);
+    setRelConfirmed(true);
+    setRelCreatorSecret(false);
+    setEditorMode(editorMode === 'add-rel' ? 'none' : 'add-rel');
   };
 
   const submitNewRelation = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!relSource || !relTarget || relSource === relTarget) return;
+    if (IS_PUBLIC_SITE) return;
+    if (!relSource || !relTarget) {
+      setRelError('请选择完整的起点人物与终点人物。');
+      return;
+    }
+    if (relSource === relTarget) {
+      setRelError('起点人物与终点人物不能为同一人，无法建立自环连线。');
+      return;
+    }
+    setRelError(null);
     const created: CharacterRelation = {
       id: `rel-custom-${Date.now()}`,
       source: relSource,
@@ -394,8 +646,10 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
       type: relType,
       label: relLabel.trim() || RELATION_TYPE_META[relType].label,
       description: relDesc.trim() || '作者新增的人物关系连线。',
-      strength: 2,
-      confirmed: true
+      directed: relDirected,
+      strength: relStrength,
+      confirmed: relConfirmed,
+      creatorSecret: relCreatorSecret || undefined
     };
     onAddRelation(created);
     setSelectedRelId(created.id);
@@ -403,6 +657,52 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
     setRelDesc('');
     setEditorMode('none');
   };
+
+  const startInlineEditRelation = (rel: CharacterRelation) => {
+    if (IS_PUBLIC_SITE) return;
+    setEditRelSource(rel.source);
+    setEditRelTarget(rel.target);
+    setEditRelType(rel.type);
+    setEditRelLabel(rel.label);
+    setEditRelDesc(rel.description);
+    setEditRelDirected(Boolean(rel.directed));
+    setEditRelStrength(rel.strength);
+    setEditRelConfirmed(rel.confirmed);
+    setEditRelSecret(Boolean(rel.creatorSecret));
+    setEditRelError(null);
+    setIsEditingSelectedRel(true);
+  };
+
+  const submitInlineEditRelation = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (IS_PUBLIC_SITE || !selectedRel || !onUpdateRelation) return;
+    if (!editRelSource || !editRelTarget) {
+      setEditRelError('请选择完整的起点人物与终点人物。');
+      return;
+    }
+    if (editRelSource === editRelTarget) {
+      setEditRelError('起点人物与终点人物不能为同一人，无法保存自环连线。');
+      return;
+    }
+    onUpdateRelation({
+      ...selectedRel,
+      source: editRelSource,
+      target: editRelTarget,
+      type: editRelType,
+      label: editRelLabel.trim() || RELATION_TYPE_META[editRelType].label,
+      description: editRelDesc.trim() || selectedRel.description,
+      directed: editRelDirected,
+      strength: editRelStrength,
+      confirmed: editRelConfirmed,
+      creatorSecret: editRelSecret || undefined
+    });
+    setEditRelError(null);
+    setIsEditingSelectedRel(false);
+  };
+
+  const showCharCanonNotice = CANON_ANGEL_PATTERN.test(
+    `${charName} ${charTitle} ${charFaction} ${charTags} ${charSummary} ${charDetails}`
+  );
 
   const isParchment = plateStyle === 'parchment';
 
@@ -531,15 +831,21 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
             <>
               <button
                 type="button"
-                className="btn btn-phase btn-sm"
-                onClick={() => setEditorMode(editorMode === 'add-char' ? 'none' : 'add-char')}
+                data-studio-target="char-add"
+                className={`btn btn-phase btn-sm ${
+                  studioSpotlight === 'char-add' ? 'studio-spotlight-ring' : ''
+                }`}
+                onClick={openAddCharacterForm}
               >
                 <UserPlus size={12} /> 加人物
               </button>
               <button
                 type="button"
-                className="btn btn-sm"
-                onClick={() => setEditorMode(editorMode === 'add-rel' ? 'none' : 'add-rel')}
+                data-studio-target="rel-add"
+                className={`btn btn-sm ${
+                  studioSpotlight === 'rel-add' ? 'studio-spotlight-ring' : ''
+                }`}
+                onClick={openAddRelationForm}
               >
                 <Link2 size={12} /> 加连线
               </button>
@@ -547,6 +853,15 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
           )}
         </div>
       </div>
+
+      {IS_STUDIO_SITE && (
+        <StudioInlineHint
+          workflowId="wf-03-character-create"
+          secondaryWorkflowIds={['wf-04-relation-create']}
+          onOpenGuide={onOpenStudioGuide}
+          compact
+        />
+      )}
 
       {/* 主体：星盘 SVG 画布 + 右侧人物考据面板 */}
       <div className="workspace-split">
@@ -613,7 +928,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
 
             {legendOpen && (
               <div className="atlas-layer-popover" style={{ width: 248 }}>
-                <div className="atlas-layer-title">STAR SECTORS // 点击快速筛阵营</div>
+                <div className="atlas-layer-title">星域阵营 // 点击快速筛阵营</div>
                 {(Object.keys(CHARACTER_GROUP_META) as CharacterGroup[])
                   .filter((g) => g !== 'other')
                   .map((g) => {
@@ -641,7 +956,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                   })}
 
                 <div className="atlas-layer-title" style={{ marginTop: 6 }}>
-                  CAUSAL THREADS // 关系丝线语义
+                  因果连线 // 关系丝线语义
                 </div>
                 {(Object.keys(RELATION_TYPE_META) as RelationType[]).map((rt) => {
                   const active = relTypeFilter === rt;
@@ -736,13 +1051,25 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
               onClick={() => {
                 setZoom(1);
                 setPan({ x: 0, y: 0 });
+                setFitFeedback('已复位标准全景视角');
+                if (fitTimerRef.current) window.clearTimeout(fitTimerRef.current);
+                fitTimerRef.current = window.setTimeout(() => setFitFeedback(null), 2200);
               }}
-              title="重置视角"
+              title="复位全景视角"
             >
               <Maximize2 size={14} />
             </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={fitAllVisibleCharacters}
+              title="一键缩放并居中适应当前全部可见人物节点"
+            >
+              <Scan size={13} /> 适应全部可见星辰
+            </button>
             <span className="atlas-lod-badge">
-              {visibleCharacters.length} 星 · {visibleRelations.length} 线 · 双击星辰展开单人星阵
+              {fitFeedback ??
+                `${visibleCharacters.length} 星 · ${visibleRelations.length} 线 · 双击星辰展开单人星阵`}
             </span>
           </div>
 
@@ -873,14 +1200,16 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                       onSelectCharacterId(char.id);
                       setSelectedRelId(null);
                       reportCharacterPoke(char.id, char.name);
-                      dragStateRef.current = {
-                        mode: 'node',
-                        id: char.id,
-                        startClientX: e.clientX,
-                        startClientY: e.clientY,
-                        origX: p.x,
-                        origY: p.y
-                      };
+                      if (!IS_PUBLIC_SITE) {
+                        dragStateRef.current = {
+                          mode: 'node',
+                          id: char.id,
+                          startClientX: e.clientX,
+                          startClientY: e.clientY,
+                          origX: p.x,
+                          origY: p.y
+                        };
+                      }
                     }}
                   />
                 );
@@ -891,28 +1220,41 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
 
         {/* 右侧人物考据档案与编辑抽屉 */}
         <aside className="inspector-pane">
-          {editorMode === 'add-char' && (
-            <form className="form-grid" onSubmit={submitNewCharacter}>
+          {!IS_PUBLIC_SITE && (editorMode === 'add-char' || editorMode === 'edit-char') && (
+            <form className="form-grid" onSubmit={submitCharacterForm}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16 }}>
-                  新增人物节点
+                  {editorMode === 'edit-char' ? '编辑人物档案' : '新增人物节点'}
                 </strong>
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
-                  onClick={() => setEditorMode('none')}
+                  onClick={() => {
+                    setEditorMode('none');
+                    setCharFormError(null);
+                  }}
                 >
-                  取消
+                  <X size={13} /> 取消
                 </button>
               </div>
+
+              {charFormError && <div className="studio-form-error">{charFormError}</div>}
+
+              {showCharCanonNotice && (
+                <div className="canon-guard-notice">
+                  <strong>正典视觉提醒：</strong>
+                  天使与惩戒院（Curia Disciplinae）成员仅限苍白/冷玉皙白皮肤与背部天生双翼纹样，严禁出现羽毛翅膀或鸟翼描写。
+                </div>
+              )}
+
               <label className="form-label">
                 人物姓名 *
                 <input
                   className="input"
                   required
                   placeholder="例如：陆沉 / 某位学者"
-                  value={newCharName}
-                  onChange={(e) => setNewCharName(e.target.value)}
+                  value={charName}
+                  onChange={(e) => setCharName(e.target.value)}
                 />
               </label>
               <label className="form-label">
@@ -920,59 +1262,194 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 <input
                   className="input"
                   placeholder="例如：阿罗城清算人"
-                  value={newCharTitle}
-                  onChange={(e) => setNewCharTitle(e.target.value)}
+                  value={charTitle}
+                  onChange={(e) => setCharTitle(e.target.value)}
                 />
               </label>
-              <label className="form-label">
-                群像星域分组
-                <select
-                  className="select"
-                  value={newCharGroup}
-                  onChange={(e) => setNewCharGroup(e.target.value as CharacterGroup)}
-                >
-                  {(Object.keys(CHARACTER_GROUP_META) as CharacterGroup[]).map((g) => (
-                    <option key={g} value={g}>
-                      {CHARACTER_GROUP_META[g].label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <label className="form-label">
+                  象征名 / 西文正名
+                  <input
+                    className="input"
+                    placeholder="例如：Linxi"
+                    value={charSymbolName}
+                    onChange={(e) => setCharSymbolName(e.target.value)}
+                  />
+                </label>
+                <label className="form-label">
+                  观测档案代号
+                  <input
+                    className="input"
+                    placeholder="例如：VAR-012"
+                    value={charArchiveCode}
+                    onChange={(e) => setCharArchiveCode(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <label className="form-label">
+                  所属群像分卷
+                  <select
+                    className="select"
+                    value={charVolume}
+                    onChange={(e) => setCharVolume(e.target.value as CharacterVolume | '')}
+                  >
+                    <option value="">未指定分卷</option>
+                    {(Object.keys(CHARACTER_VOLUME_META) as CharacterVolume[]).map((v) => (
+                      <option key={v} value={v}>
+                        {CHARACTER_VOLUME_META[v].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="form-label">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    星域阵营 / 节点颜色
+                    <span
+                      className="legend-dot"
+                      style={{ background: CHARACTER_GROUP_META[charGroup].color }}
+                    />
+                  </span>
+                  <select
+                    className="select"
+                    value={charGroup}
+                    onChange={(e) => setCharGroup(e.target.value as CharacterGroup)}
+                  >
+                    {(Object.keys(CHARACTER_GROUP_META) as CharacterGroup[]).map((g) => (
+                      <option key={g} value={g}>
+                        {CHARACTER_GROUP_META[g].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <label className="form-label">
                   所属势力
                   <input
                     className="input"
-                    value={newCharFaction}
-                    onChange={(e) => setNewCharFaction(e.target.value)}
+                    value={charFaction}
+                    onChange={(e) => setCharFaction(e.target.value)}
                   />
                 </label>
                 <label className="form-label">
                   活跃地域
                   <input
                     className="input"
-                    value={newCharRegion}
-                    onChange={(e) => setNewCharRegion(e.target.value)}
+                    value={charRegion}
+                    onChange={(e) => setCharRegion(e.target.value)}
                   />
                 </label>
               </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <label className="form-label">
+                  五相法境界（phaseRank）
+                  <input
+                    className="input"
+                    placeholder="例如：四境 · 满相"
+                    value={charPhaseRank}
+                    onChange={(e) => setCharPhaseRank(e.target.value)}
+                  />
+                </label>
+                <label className="form-label">
+                  梦相 / 核心能力（powerTag）
+                  <input
+                    className="input"
+                    placeholder="例如：梦相「灰烬钟表」"
+                    value={charPowerTag}
+                    onChange={(e) => setCharPowerTag(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <label className="form-label">
+                  代表器物 / 意象
+                  <input
+                    className="input"
+                    placeholder="例如：玄钢长剑"
+                    value={charSignatureItem}
+                    onChange={(e) => setCharSignatureItem(e.target.value)}
+                  />
+                </label>
+                <label className="form-label">
+                  标签（逗号分隔）
+                  <input
+                    className="input"
+                    placeholder="例如：卷一, 学院城, 相者"
+                    value={charTags}
+                    onChange={(e) => setCharTags(e.target.value)}
+                  />
+                </label>
+              </div>
+
               <label className="form-label">
-                人物简介
+                人物简述
                 <textarea
                   className="textarea"
-                  placeholder="简述其性格、目标或关键事件..."
-                  value={newCharSummary}
-                  onChange={(e) => setNewCharSummary(e.target.value)}
+                  style={{ minHeight: 68 }}
+                  placeholder="一句话概括其性格、定位或核心悬念..."
+                  value={charSummary}
+                  onChange={(e) => setCharSummary(e.target.value)}
                 />
               </label>
+
+              <label className="form-label">
+                详细设定与背景
+                <textarea
+                  className="textarea"
+                  style={{ minHeight: 82 }}
+                  placeholder="补充其生平经历、能力机制与剧情节点..."
+                  value={charDetails}
+                  onChange={(e) => setCharDetails(e.target.value)}
+                />
+              </label>
+
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer'
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={charCreatorSecret}
+                  onChange={(e) => setCharCreatorSecret(e.target.checked)}
+                />
+                <Lock size={12} color="var(--accent-abyss)" />
+                <span>标记为创作者上帝密级（Public 公开版物理隔离）</span>
+              </label>
+
+              {(charCreatorSecret || charSecretNote.trim()) && (
+                <label className="form-label">
+                  上帝视角幕后批注（secretNote）
+                  <textarea
+                    className="textarea"
+                    style={{ minHeight: 60 }}
+                    placeholder="记录真假身份、结局伏笔等仅创作者可见信息..."
+                    value={charSecretNote}
+                    onChange={(e) => setCharSecretNote(e.target.value)}
+                  />
+                </label>
+              )}
+
               <button type="submit" className="btn btn-primary">
-                <Plus size={14} /> 加入人物关系星图
+                <Plus size={14} />{' '}
+                {editorMode === 'edit-char' ? '保存人物档案修改' : '加入人物关系星图'}
               </button>
               <div className="divider" />
             </form>
           )}
 
-          {editorMode === 'add-rel' && (
+          {!IS_PUBLIC_SITE && editorMode === 'add-rel' && (
             <form className="form-grid" onSubmit={submitNewRelation}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 16 }}>
@@ -981,17 +1458,26 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
-                  onClick={() => setEditorMode('none')}
+                  onClick={() => {
+                    setEditorMode('none');
+                    setRelError(null);
+                  }}
                 >
-                  取消
+                  <X size={13} /> 取消
                 </button>
               </div>
+
+              {relError && <div className="studio-form-error">{relError}</div>}
+
               <label className="form-label">
                 起点人物
                 <select
                   className="select"
                   value={relSource}
-                  onChange={(e) => setRelSource(e.target.value)}
+                  onChange={(e) => {
+                    setRelSource(e.target.value);
+                    setRelError(null);
+                  }}
                 >
                   {dataset.characters.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1005,7 +1491,10 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 <select
                   className="select"
                   value={relTarget}
-                  onChange={(e) => setRelTarget(e.target.value)}
+                  onChange={(e) => {
+                    setRelTarget(e.target.value);
+                    setRelError(null);
+                  }}
                 >
                   {dataset.characters.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1014,20 +1503,36 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                   ))}
                 </select>
               </label>
-              <label className="form-label">
-                关系类别
-                <select
-                  className="select"
-                  value={relType}
-                  onChange={(e) => setRelType(e.target.value as RelationType)}
-                >
-                  {(Object.keys(RELATION_TYPE_META) as RelationType[]).map((rt) => (
-                    <option key={rt} value={rt}>
-                      {RELATION_TYPE_META[rt].label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 8 }}>
+                <label className="form-label">
+                  关系类别
+                  <select
+                    className="select"
+                    value={relType}
+                    onChange={(e) => setRelType(e.target.value as RelationType)}
+                  >
+                    {(Object.keys(RELATION_TYPE_META) as RelationType[]).map((rt) => (
+                      <option key={rt} value={rt}>
+                        {RELATION_TYPE_META[rt].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="form-label">
+                  关联强度
+                  <select
+                    className="select"
+                    value={relStrength}
+                    onChange={(e) => setRelStrength(Number(e.target.value) as 1 | 2 | 3)}
+                  >
+                    <option value={1}>1 级 · 浅层</option>
+                    <option value={2}>2 级 · 常规</option>
+                    <option value={3}>3 级 · 核心</option>
+                  </select>
+                </label>
+              </div>
+
               <label className="form-label">
                 关系简标（显示在连线上）
                 <input
@@ -1046,6 +1551,35 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                   onChange={(e) => setRelDesc(e.target.value)}
                 />
               </label>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={relDirected}
+                    onChange={(e) => setRelDirected(e.target.checked)}
+                  />
+                  启用有向箭头（起点 → 终点）
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={relConfirmed}
+                    onChange={(e) => setRelConfirmed(e.target.checked)}
+                  />
+                  原文已实锤（取消勾选则显示虚线伏笔态）
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={relCreatorSecret}
+                    onChange={(e) => setRelCreatorSecret(e.target.checked)}
+                  />
+                  <Lock size={12} color="var(--accent-abyss)" />
+                  标记为创作者密级暗线
+                </label>
+              </div>
+
               <button type="submit" className="btn btn-primary">
                 <Link2 size={14} /> 创建连线
               </button>
@@ -1062,30 +1596,203 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 border: `1px solid ${RELATION_TYPE_META[selectedRel.type].color}`
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="chip">{RELATION_TYPE_META[selectedRel.type].label}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                  <span className="chip">{RELATION_TYPE_META[selectedRel.type].label}</span>
+                  <span className="chip">强度 {selectedRel.strength}</span>
+                  <span className="chip">{selectedRel.confirmed ? '已实锤' : '伏笔推演'}</span>
+                </div>
                 {!IS_PUBLIC_SITE && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    style={{ color: '#E06C75' }}
-                    onClick={() => {
-                      onDeleteRelation(selectedRel.id);
-                      setSelectedRelId(null);
-                    }}
-                  >
-                    <Trash2 size={13} /> 删除连线
-                  </button>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    {onUpdateRelation && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() =>
+                          isEditingSelectedRel
+                            ? setIsEditingSelectedRel(false)
+                            : startInlineEditRelation(selectedRel)
+                        }
+                      >
+                        <Edit3 size={12} /> {isEditingSelectedRel ? '收起' : '编辑连线'}
+                      </button>
+                    )}
+                    {confirmDeleteRelId === selectedRel.id ? (
+                      <span className="confirm-inline-group">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => {
+                            onDeleteRelation(selectedRel.id);
+                            setConfirmDeleteRelId(null);
+                            setSelectedRelId(null);
+                          }}
+                        >
+                          确认删除
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setConfirmDeleteRelId(null)}
+                        >
+                          取消
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm btn-danger-outline"
+                        onClick={() => setConfirmDeleteRelId(selectedRel.id)}
+                      >
+                        <Trash2 size={13} /> 删除连线
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-              <div style={{ fontWeight: 700, margin: '8px 0 4px' }}>
-                {dataset.characters.find((c) => c.id === selectedRel.source)?.name} ↔{' '}
-                {dataset.characters.find((c) => c.id === selectedRel.target)?.name}
-              </div>
-              <div style={{ color: 'var(--accent-gold)', fontSize: 12.5 }}>{selectedRel.label}</div>
-              <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                {selectedRel.description}
-              </p>
+
+              {!IS_PUBLIC_SITE && isEditingSelectedRel ? (
+                <form className="form-grid" style={{ marginTop: 10 }} onSubmit={submitInlineEditRelation}>
+                  {editRelError && <div className="studio-form-error">{editRelError}</div>}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                    <label className="form-label">
+                      起点
+                      <select
+                        className="select"
+                        value={editRelSource}
+                        onChange={(e) => {
+                          setEditRelSource(e.target.value);
+                          setEditRelError(null);
+                        }}
+                      >
+                        {dataset.characters.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="form-label">
+                      终点
+                      <select
+                        className="select"
+                        value={editRelTarget}
+                        onChange={(e) => {
+                          setEditRelTarget(e.target.value);
+                          setEditRelError(null);
+                        }}
+                      >
+                        {dataset.characters.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 104px', gap: 6 }}>
+                    <label className="form-label">
+                      类别
+                      <select
+                        className="select"
+                        value={editRelType}
+                        onChange={(e) => setEditRelType(e.target.value as RelationType)}
+                      >
+                        {(Object.keys(RELATION_TYPE_META) as RelationType[]).map((rt) => (
+                          <option key={rt} value={rt}>
+                            {RELATION_TYPE_META[rt].label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="form-label">
+                      强度
+                      <select
+                        className="select"
+                        value={editRelStrength}
+                        onChange={(e) =>
+                          setEditRelStrength(Number(e.target.value) as 1 | 2 | 3)
+                        }
+                      >
+                        <option value={1}>1 级</option>
+                        <option value={2}>2 级</option>
+                        <option value={3}>3 级</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label className="form-label">
+                    关系简标
+                    <input
+                      className="input"
+                      value={editRelLabel}
+                      onChange={(e) => setEditRelLabel(e.target.value)}
+                    />
+                  </label>
+                  <label className="form-label">
+                    关系详述
+                    <textarea
+                      className="textarea"
+                      style={{ minHeight: 62 }}
+                      value={editRelDesc}
+                      onChange={(e) => setEditRelDesc(e.target.value)}
+                    />
+                  </label>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11.5 }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={editRelDirected}
+                        onChange={(e) => setEditRelDirected(e.target.checked)}
+                      />
+                      有向箭头
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={editRelConfirmed}
+                        onChange={(e) => setEditRelConfirmed(e.target.checked)}
+                      />
+                      原文实锤
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={editRelSecret}
+                        onChange={(e) => setEditRelSecret(e.target.checked)}
+                      />
+                      创作者密级
+                    </label>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button type="submit" className="btn btn-primary btn-sm">
+                      保存关系修改
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setIsEditingSelectedRel(false)}
+                    >
+                      取消
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div style={{ fontWeight: 700, margin: '8px 0 4px' }}>
+                    {dataset.characters.find((c) => c.id === selectedRel.source)?.name}{' '}
+                    {selectedRel.directed ? '→' : '↔'}{' '}
+                    {dataset.characters.find((c) => c.id === selectedRel.target)?.name}
+                  </div>
+                  <div style={{ color: 'var(--accent-gold)', fontSize: 12.5 }}>{selectedRel.label}</div>
+                  <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    {selectedRel.description}
+                  </p>
+                </>
+              )}
             </div>
           )}
 
@@ -1153,7 +1860,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 </div>
               </div>
 
-              {/* 一键展开 TA 的单人聚焦星阵 / 在全景星图定位 */}
+              {/* 一键展开 TA 的单人聚焦星阵 / 在全景星图定位 / Studio 编辑删除 */}
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {layoutMode === 'ego' ? (
                   <button
@@ -1181,6 +1888,47 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                     星图居中定位
                   </button>
                 )}
+                {!IS_PUBLIC_SITE && onUpdateCharacter && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => openEditCharacterForm(selectedChar)}
+                  >
+                    <Edit3 size={12} /> 编辑档案
+                  </button>
+                )}
+                {!IS_PUBLIC_SITE &&
+                  onDeleteCharacter &&
+                  selectedChar.id.startsWith('char-custom-') &&
+                  (confirmDeleteCharId === selectedChar.id ? (
+                    <span className="confirm-inline-group">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => {
+                          onDeleteCharacter(selectedChar.id);
+                          setConfirmDeleteCharId(null);
+                        }}
+                      >
+                        确认删除（含 {selectedCharRelations.length} 条连线）
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setConfirmDeleteCharId(null)}
+                      >
+                        取消
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger-outline"
+                      onClick={() => setConfirmDeleteCharId(selectedChar.id)}
+                    >
+                      <Trash2 size={12} /> 删除人物
+                    </button>
+                  ))}
               </div>
 
               <div
@@ -1238,7 +1986,7 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
                 {selectedChar.details}
               </p>
 
-              {creatorMode && selectedChar.secretNote && (
+              {!IS_PUBLIC_SITE && creatorMode && selectedChar.secretNote && (
                 <div
                   style={{
                     padding: '9px 11px',
@@ -1364,8 +2112,15 @@ export const CharacterGraphView: React.FC<CharacterGraphViewProps> = ({
               <p style={{ margin: 0, fontSize: 12.5 }}>
                 • <strong>单击节点</strong>：点亮 1 阶直连与 2 阶间接关系网，右侧检视完整档案；
                 <br />• <strong>双击任意人物</strong>：瞬间进入「单人聚焦星阵（Ego）」，展开其全部因果丝线与关系签；
-                <br />• <strong>右上角双印版</strong>：在「星穹星盘」与「羊皮谱系」之间一键切换，支持整图高清导出；
-                <br />• 直接拖曳任意星印徽章可自由微调位置。
+                <br />• <strong>右上角双印版</strong>：在「星穹星盘」与「羊皮谱系」之间一键切换，支持整图高清导出
+                {!IS_PUBLIC_SITE ? (
+                  <>
+                    ；
+                    <br />• 直接拖曳任意星印徽章可自由微调位置。
+                  </>
+                ) : (
+                  '。'
+                )}
               </p>
             </div>
           )}

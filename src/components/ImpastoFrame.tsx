@@ -180,6 +180,7 @@ export const ImpastoFrame: React.FC<ImpastoFrameProps> = ({
 
   const [mode, setMode] = useState<FrameArtMode>(defaultMode);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const draw = React.useCallback(
     (activeMode: FrameArtMode) => {
@@ -259,6 +260,8 @@ export const ImpastoFrame: React.FC<ImpastoFrameProps> = ({
   // 加载图片
   useEffect(() => {
     let cancelled = false;
+    setLoaded(false);
+    setLoadFailed(false);
     const im = new Image();
     im.onload = () => {
       if (cancelled) return;
@@ -266,6 +269,10 @@ export const ImpastoFrame: React.FC<ImpastoFrameProps> = ({
       strokesRef.current = null;
       reliefRef.current = null;
       setLoaded(true);
+    };
+    im.onerror = () => {
+      if (cancelled) return;
+      setLoadFailed(true);
     };
     im.src = src;
     return () => {
@@ -328,7 +335,7 @@ export const ImpastoFrame: React.FC<ImpastoFrameProps> = ({
   };
 
   return (
-    <div ref={shellRef} className={`impasto-frame-shell ${className}`}>
+    <div ref={shellRef} className={`impasto-frame-shell ${className}`} data-cursor-label="星镜">
       <canvas
         ref={canvasRef}
         className="impasto-frame-canvas"
@@ -336,6 +343,23 @@ export const ImpastoFrame: React.FC<ImpastoFrameProps> = ({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
       />
+      {!loaded && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 12,
+            color: 'rgba(243,236,221,0.68)',
+            background: 'rgba(18,14,11,0.72)',
+            pointerEvents: 'none'
+          }}
+        >
+          {loadFailed ? `图版暂未加载：${alt}` : '画布底稿载入中…'}
+        </div>
+      )}
       {showModeBar && (
         <div className="impasto-mode-bar" role="group" aria-label="画框材质模式">
           {(
